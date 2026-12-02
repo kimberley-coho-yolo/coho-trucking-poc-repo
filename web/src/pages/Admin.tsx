@@ -4,7 +4,7 @@ import { backend, type Row } from '../lib/backend';
 import { TABLES, TABLE_LIST, type TableName } from '../lib/schema';
 import { clearRefCache, DataTable, EditOnly, errText, FieldGrid, Page, useReadOnly, useToast } from '../components/ui';
 import { TABLE_FEATURE } from '../lib/permissions';
-import { useAccess } from '../state';
+import { useAccess, useApp } from '../state';
 import { downloadRows } from '../lib/importExport';
 
 const ADMIN_TABLES: TableName[] = ['app_logins', 'people', 'work_phones', 'phone_assignments', 'trucks', 'equipment', 'customers', 'locations', 'jobs', 'allocations'];
@@ -20,6 +20,7 @@ const HELP: Partial<Record<TableName, string>> = {
 
 export default function AdminIndex() {
   const can = useAccess();
+  const { role } = useApp();
   const groups = ['Access', 'Reference', 'Planning'] as const;
   return (
     <Page title="Admin" howTo={<ol>
@@ -32,6 +33,9 @@ export default function AdminIndex() {
         {TABLE_LIST.filter(t => t.group === g && ADMIN_TABLES.includes(t.name) && can.read(TABLE_FEATURE[t.name]!)).map(t =>
           <Link key={t.name} className="card" to={'/admin/' + t.name}>{t.label}<small>{HELP[t.name]?.slice(0, 70) ?? ''}</small></Link>)}
       </div></div>)}
+      {role === 'admin' && <div><h2>System admin (SYS.ADM)</h2><div className="cards">
+        <Link className="card" to="/diagnostics">Diagnostics<small>Browser errors from the last 7 days and the daily error report.</small></Link>
+      </div></div>}
     </Page>
   );
 }

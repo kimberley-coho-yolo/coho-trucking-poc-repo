@@ -16,3 +16,11 @@ verify_jwt = false
 
 [functions.docket-sms]
 verify_jwt = true
+
+# Browser error reports: off so errors from before sign-in are captured. Identity comes only from a valid token.
+[functions.report-client-error]
+verify_jwt = false
+
+# Daily error report (pg_cron) and test sends: off; guarded by 7 am, once a day and once an hour for tests.
+[functions.daily-error-report]
+verify_jwt = false

@@ -3,7 +3,7 @@
 // network drops mid-save) it is kept on the device in an outbox and sent, in order, as soon as signal is back.
 // A local copy of what this device has seen lets screens open and show records while offline.
 // If the database refuses a queued change, the person is told why and can send it anyway, fix it or discard it.
-import type { Backend, Filter, Row, Session, WatchSpec } from './backend';
+import type { Backend, ClientErrorReport, Filter, Row, Session, WatchSpec } from './backend';
 import { clean, uuid } from './backend';
 import type { TableName } from './schema';
 import type { Perms } from './permissions';
@@ -210,6 +210,15 @@ export class OfflineBackend implements Backend {
     return (deps ?? []) as string[];
   }
   runSelect(sql: string) { return this.inner.runSelect(sql); }
+  // diagnostics: error reports never go through the outbox (lib/clientErrors.ts keeps its own small queue)
+  async reportClientError(report: ClientErrorReport) {
+    if (!this.isOnline()) throw new Error('No signal');
+    await this.inner.reportClientError?.(report);
+  }
+  async listClientErrors(sinceIso: string) { this.needDiagSignal(); return (await this.inner.listClientErrors?.(sinceIso)) ?? []; }
+  async listReportRuns() { this.needDiagSignal(); return (await this.inner.listReportRuns?.()) ?? []; }
+  async sendTestReport() { this.needDiagSignal(); return (await this.inner.sendTestReport?.()) ?? { status: 'unknown' }; }
+  private needDiagSignal() { if (!this.isOnline()) throw new Error('No signal. Diagnostics needs signal.'); }
 
   // ---------- reading ----------
   private local(table: TableName, filter?: Filter, order?: { column: string; ascending?: boolean }) {

@@ -1,6 +1,7 @@
 // In-browser demo database for training, screenshots and trying ideas without Supabase.
 // Data is kept in this browser only (localStorage) and can be reset from the Data screen.
-import type { Backend, Filter, Role, Row, Session, WatchSpec } from './backend';
+import type { Backend, ClientErrorReport, Filter, Role, Row, Session, WatchSpec } from './backend';
+import { problemKey } from './errorReport';
 import { clean, uuid } from './backend';
 import type { TableName } from './schema';
 import { normPhone, samePhone } from './phone';
@@ -165,6 +166,44 @@ export class DemoBackend implements Backend {
     if (this.t('app_logins').some(l => l.role === 'admin' && l.active !== false)) return 'A system admin (SYS.ADM) already exists. Ask them to add you.';
     this.t('app_logins').push({ id: uuid(), label: 'First system admin', email: this.session?.email, phone: this.session?.phone, role: 'admin', active: true });
     this.persist(); return 'You are now the system admin (SYS.ADM).';
+  }
+  // ---------- diagnostics (same rules as client_errors, diagnostic_report_runs and the two Edge Functions) ----------
+  private diag(name: 'client_errors' | 'diagnostic_report_runs') { return (this.db[name] ??= []); }
+  /** Demo stand-in for report-client-error: stores the report in this browser. Same 30 per 10 minutes limit. */
+  async reportClientError(r: ClientErrorReport) {
+    const s = this.session;
+    const login = s ? this.t('app_logins').find(l => l.active !== false && ((l.email && s.email && l.email.toLowerCase() === s.email.toLowerCase()) || (l.phone && s.phone && samePhone(l.phone, s.phone)))) : undefined;
+    const since = new Date(Date.now() - 10 * 60_000).toISOString();
+    const recent = this.diag('client_errors').filter(e => e.occurred_at >= since && (login ? e.login_id === login.id : !e.login_id)).length;
+    if (recent >= 30) return;
+    this.diag('client_errors').push({ id: uuid(), occurred_at: new Date().toISOString(), ...r, user_agent: typeof navigator !== 'undefined' ? navigator.userAgent.slice(0, 500) : null,
+      login_id: login?.id ?? null, user_email: s?.email ?? null, user_phone: s?.phone ?? null, auth_uid: s?.userId ?? null });
+    this.persist();
+  }
+  private needAdmin() { if (this.role() !== 'admin') throw new Error('Only system admin (SYS.ADM) can see diagnostics.'); }
+  async listClientErrors(sinceIso: string) {
+    if (this.role() !== 'admin') return [];   // row level security: nothing for other roles
+    return this.diag('client_errors').filter(e => e.occurred_at >= sinceIso).sort((a, b) => b.occurred_at.localeCompare(a.occurred_at))
+      .map(e => ({ ...e, login_label: this.t('app_logins').find(l => l.id === e.login_id)?.label ?? null }));
+  }
+  async listReportRuns() {
+    if (this.role() !== 'admin') return [];
+    return [...this.diag('diagnostic_report_runs')].sort((a, b) => b.started_at.localeCompare(a.started_at)).slice(0, 30);
+  }
+  /** Demo stand-in for daily-error-report { test: true }: records the run, nothing is emailed. At most once an hour. */
+  async sendTestReport() {
+    this.needAdmin();
+    const hourAgo = new Date(Date.now() - 3_600_000).toISOString();
+    if (this.diag('diagnostic_report_runs').some(r => r.kind === 'test' && r.status !== 'failed' && r.started_at >= hourAgo))
+      return { status: 'skipped', reason: 'A test report was sent in the last hour.' };
+    const since = new Date(Date.now() - 86_400_000).toISOString();
+    const rows = this.diag('client_errors').filter(e => e.occurred_at >= since);
+    const problems = new Set(rows.map(e => e.kind + '|' + problemKey(e.message))).size;
+    const recipients = new Set(this.t('app_logins').filter(l => l.role === 'admin' && l.active !== false && l.email).map(l => String(l.email).toLowerCase())).size;
+    const now = new Date().toISOString();
+    this.diag('diagnostic_report_runs').push({ id: uuid(), report_date: now.slice(0, 10), kind: 'test', status: 'sent', reports: rows.length, problems, recipients, error: null, started_at: now, finished_at: now });
+    this.persist();
+    return { status: 'sent', reason: 'Demo mode: the report was recorded but no email was sent.' };
   }
   // ---------- new drivers (same rules as the database's add/approve/pair_pending_driver) ----------
   private loginName() {

@@ -31,6 +31,8 @@ import OutboxBar from './components/OutboxBar';
 import TimesheetReminder from './components/TimesheetReminder';
 import Outbox from './pages/Outbox';
 import Accounts from './pages/Accounts';
+import Diagnostics from './pages/Diagnostics';
+import ErrorBoundary from './components/ErrorBoundary';
 
 const PERSON_KEY = 'coho-poc-person';
 
@@ -91,6 +93,7 @@ export default function App() {
       {signedIn && <OutboxBar />}
       {signedIn && <TimesheetReminder />}
       <main>
+        <ErrorBoundary resetKey={loc.pathname} onGoHome={() => nav('/')}>
         <Routes>
           <Route path="/outbox" element={<Outbox />} />
           <Route path="/login" element={signedIn ? <Navigate to="/" /> : <Login />} />
@@ -116,8 +119,10 @@ export default function App() {
           <Route path="/admin/:table" element={<AdminRoute perms={perms} />} />
           <Route path="/settings" element={<Guard access={best(perms, 'settings')}><Settings /></Guard>} />
           <Route path="/help" element={<Guard access={best(perms, 'help')}><Help /></Guard>} />
+          <Route path="/diagnostics" element={<Guard access={role === 'admin' ? 'edit' : 'hidden'}><Diagnostics /></Guard>} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+        </ErrorBoundary>
       </main>
       <footer className="site">
         <div className="split-bar" />

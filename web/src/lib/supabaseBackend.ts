@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Backend, Filter, Role, Row, Session, WatchSpec } from './backend';
+import type { Backend, ClientErrorReport, Filter, Role, Row, Session, WatchSpec } from './backend';
 import { clean } from './backend';
 import type { TableName } from './schema';
 import { toE164 } from './phone';
@@ -121,6 +121,28 @@ export class SupabaseBackend implements Backend {
     const { data, error } = await this.sb.rpc('my_review_departments');
     if (error) throw error;
     return (data as string[]) ?? [];
+  }
+  async reportClientError(report: ClientErrorReport) {
+    const { error } = await this.sb.functions.invoke('report-client-error', { body: report });
+    // no signal or server unreachable: throw so the reporter keeps it for later; anything else (refused, rate limited) is dropped
+    if (error && error.name === 'FunctionsFetchError') throw error;
+  }
+  async listClientErrors(sinceIso: string) {
+    const { data, error } = await this.sb.from('client_errors').select('*, login:app_logins(label)')
+      .gte('occurred_at', sinceIso).order('occurred_at', { ascending: false }).limit(2000);
+    if (error) throw error;
+    return (data ?? []).map(({ login, ...r }: Row) => ({ ...r, login_label: login?.label ?? null }));
+  }
+  async listReportRuns() {
+    const { data, error } = await this.sb.from('diagnostic_report_runs').select('*').order('started_at', { ascending: false }).limit(30);
+    if (error) throw error;
+    return data ?? [];
+  }
+  async sendTestReport() {
+    const { data, error } = await this.sb.functions.invoke('daily-error-report', { body: { test: true } });
+    if (data?.status) return data as { status: string; reason?: string };
+    if (error) throw new Error('The test report was not sent. See the report runs below and the Edge Function logs.');
+    return { status: 'unknown' };
   }
   async runSelect(sql: string) {
     const { data, error } = await this.sb.rpc('run_select', { q: sql });

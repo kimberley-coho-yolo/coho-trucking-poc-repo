@@ -49,6 +49,23 @@ export interface Backend {
   pairPendingDriver?(personId: string, targetId: string): Promise<number>;
   // a clash day (two lines for one person after pairing): keep one, optionally amended; the other is removed
   resolveTimesheetClash?(keepId: string, removeId: string, amend: { total_hours?: number | null; work_diary_page?: string | null; comment?: string | null }): Promise<Row>;
+  // diagnostics (system admin only): browser errors and the daily error report
+  // reportClientError throws only when the report could not reach the server (it is then kept and sent later)
+  reportClientError?(report: ClientErrorReport): Promise<void>;
+  listClientErrors?(sinceIso: string): Promise<Row[]>;        // each row has login_label (the login's label) added
+  listReportRuns?(): Promise<Row[]>;
+  sendTestReport?(): Promise<{ status: string; reason?: string }>;
+}
+
+/** One browser error, as sent to the report-client-error Edge Function. */
+export interface ClientErrorReport {
+  kind: 'crash' | 'uncaught';
+  message: string;
+  stack: string | null;
+  component_stack: string | null;
+  route: string | null;
+  url: string | null;
+  app_version: string | null;
 }
 
 /** The outbox (lib/outbox.ts) adds these on top of a Backend. */

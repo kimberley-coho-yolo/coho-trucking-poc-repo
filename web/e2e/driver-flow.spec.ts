@@ -527,3 +527,48 @@ test('new driver: added on a crew phone, flagged, then paired by an approver and
   await expect(rep).toContainText('Demo supervisor');
   await expect(page.locator('section.new-driver-week h2').first()).toContainText('1 added');
 });
+
+test('diagnostics: a test crash shows "Something went wrong" and appears on Diagnostics; a survived error is listed too', async ({ page }) => {
+  await page.goto('?demo=1#/login');
+  await page.evaluate(() => localStorage.clear());
+  await signInEmail(page, 'admin@demo.local');
+  await page.goto('?demo=1#/admin');
+  await page.click('a.card:has-text("Diagnostics")');
+  await expect(page.getByRole('heading', { name: 'Diagnostics' })).toBeVisible();
+  await expect(page.getByText('No errors in the last 7 days.')).toBeVisible();
+  await page.click('button:has-text("Trigger a test crash")');
+  await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+  await expect(page.getByText('The problem has been reported.')).toBeVisible();
+  await page.click('button:has-text("Go home")');
+  await page.goto('?demo=1#/diagnostics');
+  const crash = page.locator('.problem', { hasText: 'Error: Test crash from Admin > Diagnostics' });
+  await expect(crash).toContainText('page crashed');
+  await expect(crash).toContainText('1× · last seen');
+  await expect(crash).toContainText('Page(s): /diagnostics');
+  await expect(crash).toContainText('Affected: admin@demo.local');
+  await crash.locator('button:has-text("Show details")').click();
+  await expect(crash.locator('pre')).toContainText('Component stack:');
+
+  // an error the page survives
+  await page.evaluate(() => { setTimeout(() => { throw new Error('Background oops'); }, 0); });
+  await expect(page.getByRole('heading', { name: 'Diagnostics' })).toBeVisible();
+  await page.goto('?demo=1#/');
+  await page.goto('?demo=1#/diagnostics');
+  const survived = page.locator('.problem', { hasText: 'Error: Background oops' });
+  await expect(survived).toContainText('uncaught error, page kept working');
+
+  await page.click('button:has-text("Send a test report")');
+  await expect(page.locator('.toast')).toContainText('Test report sent');
+  await expect(page.locator('td:has-text("test")')).toBeVisible();
+});
+
+test('diagnostics: non-admins have no Diagnostics', async ({ page }) => {
+  await page.goto('?demo=1#/login');
+  await page.evaluate(() => localStorage.clear());
+  await signInEmail(page, 'office@demo.local');
+  await page.goto('?demo=1#/admin');
+  await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible();
+  await expect(page.locator('a.card:has-text("Diagnostics")')).toHaveCount(0);
+  await page.goto('?demo=1#/diagnostics');
+  await expect(page.getByRole('heading', { name: 'Not available' })).toBeVisible();
+});

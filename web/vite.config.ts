@@ -4,8 +4,12 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // base: './' lets the built app run from any folder or GitHub Pages sub-path.
+// Short commit id sent with each error report (lib/clientErrors.ts). GitHub Actions sets GITHUB_SHA; local builds say "dev".
+const sha = String((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.GITHUB_SHA ?? '');
+
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(sha ? sha.slice(0, 7) : 'dev') },
   plugins: [
     react(),
     VitePWA({
