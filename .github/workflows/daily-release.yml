@@ -1,0 +1,50 @@
+name: Daily release (develop to main)
+# Monday to Friday at 08:05 UTC (6:05pm Brisbane), and on demand from the Actions tab:
+# moves main forward to the latest develop commit, only if CI passed for that commit.
+# The push to main then deploys the UAT site and applies new migrations, the same as a push by Kimberley.
+# Fast-forward only: if main has commits develop does not have, it stops and fails so a person can look.
+# Needs the repo secret RELEASE_TOKEN (a fine-grained token for this repo with Contents and Workflows read and write).
+# A push made with the built-in GITHUB_TOKEN would not start the deploy or CI workflows.
+# Scheduled runs only start from the copy of this file on main (the default branch).
+on:
+  schedule:
+    - cron: '5 8 * * 1-5'   # 08:05 not 08:00: GitHub delays or drops scheduled runs at the start of the hour
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read   # to read the CI result for the develop commit
+concurrency: { group: daily-release, cancel-in-progress: false }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+    steps:
+      - name: Check release token is set
+        run: |
+          if [ -z "$RELEASE_TOKEN" ]; then echo "RELEASE_TOKEN not set yet: skipping release."; fi
+      - uses: actions/checkout@v4
+        if: env.RELEASE_TOKEN != ''
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+      - name: Release develop to main if CI passed
+        if: env.RELEASE_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin develop
+          DEV=$(git rev-parse origin/develop)
+          MAIN=$(git rev-parse HEAD)
+          if [ "$DEV" = "$MAIN" ]; then echo "Nothing new on develop: main is already at $DEV."; exit 0; fi
+          if ! git merge-base --is-ancestor "$MAIN" "$DEV"; then
+            echo "::error::main has commits that develop does not have. Merge main into develop by hand, then release."; exit 1
+          fi
+          CI=$(gh run list --workflow ci.yml --branch develop --commit "$DEV" --event push --limit 1 --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"')
+          if [ "$CI" != "completed success" ]; then
+            echo "::error::CI for develop commit $DEV is '${CI:-not found}', not passed. Nothing released."; exit 1
+          fi
+          echo "Releasing:"; git log --oneline "$MAIN..$DEV"
+          git push origin "$DEV:refs/heads/main"   # no --force: GitHub refuses it if main moved meanwhile
+          echo "main is now at $DEV."

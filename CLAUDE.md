@@ -46,6 +46,7 @@ Live services:
 - Database: Supabase project `coho-trucking-poc`, ref `fdosognpipepotmxxutr`, Sydney. The Supabase connector is set in `.mcp.json`.
 - Edge Functions: `send-sms` (verify_jwt off, sign-in codes) and `docket-sms` (verify_jwt on, docket texts).
 - Workflows: `ci.yml` (every push), `deploy-azure.yml` (push to main), `db-migrate.yml` and `deploy-web.yml` (manual, not used).
+- Branches (Kimberley, 4 Dec 2026, people are now doing UAT): all development happens on `develop`. `main` is what UAT testers use: a push or merge to `main` deploys the UAT site and applies new migrations to the live database. Changes reach `main` only when Kimberley merges `develop` into it. A push to `develop` runs CI only: no deploy, no migration.
 
 ## 5. Running things on Windows (PowerShell, from the repo folder)
 ```
@@ -63,7 +64,7 @@ npm run e2e                 # browser tests; builds and serves the app itself
 
 ## 6. How a change is made
 1. Confirm what is being asked. If anything is unclear, ask first.
-2. Check `git status` is clean and you are on the latest `main`.
+2. Check `git status` is clean and you are on the latest `develop`. Never work on `main` directly.
 3. Database change: new file in `supabase/migrations/` plus a test in `supabase/tests/`. Keep `demoBackend.ts` and `timesheetSync.ts` doing the same as the database.
 4. App change: fields live in `web/src/lib/schema.ts`. Add or update unit tests next to the code, and `web/e2e/driver-flow.spec.ts` when a screen changes. New tests should fail without the change.
 5. Run typecheck, unit tests, build and e2e. Report the counts.
@@ -71,8 +72,9 @@ npm run e2e                 # browser tests; builds and serves the app itself
 7. List every file changed and why. Stop there: Kimberley commits and pushes.
 
 ## 7. Release steps (after Kimberley commits and pushes)
-1. Check GitHub Actions for that commit: "CI" (database and web jobs) and "Deploy web app (Azure Static Web Apps)" must both pass. If CI fails, read the failing step's log and reproduce it before changing anything.
-2. Check the new migration is live. The Supabase GitHub integration applies new migration files on push to `main` (about 2 minutes). Confirm with the Supabase connector's migration list.
+Daily release (Kimberley, 4 Dec 2026): `daily-release.yml` moves `main` forward to `develop` at 6:05pm Brisbane, Monday to Friday, only if CI passed for that `develop` commit. It can also be run by hand from the Actions tab. It uses the repo secret `RELEASE_TOKEN`, which Kimberley creates and enters. A release counts as "she merges into `main`" for steps 2 to 4. If it fails, read its log: it says whether CI had not passed or `main` had moved ahead of `develop`.
+1. After a push to `develop`: check GitHub Actions "CI" (database and web jobs) passes for that commit. If CI fails, read the failing step's log and reproduce it before changing anything. Steps 2 to 4 wait until she merges into `main`.
+2. After she merges into `main`: "CI" and "Deploy web app (Azure Static Web Apps)" must both pass. Then check the new migration is live. The Supabase GitHub integration applies new migration files on push to `main` (about 2 minutes). Confirm with the Supabase connector's migration list.
 3. Run the Supabase security advisor after any migration.
 4. If an Edge Function changed, deploy it through the Supabase connector and confirm it is ACTIVE with a new version. Kimberley adds any new function secrets herself.
 5. Any data fix or recalculation: dry run first, then only with her yes, then report before and after totals.
