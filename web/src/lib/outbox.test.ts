@@ -14,7 +14,7 @@ function fakeServer() {
     async getSession() { return { userId: 'u1' }; },
     async sendCode() { net(); }, async verifyCode() { net(); return { userId: 'u1' }; }, async signOut() {},
     async myRole() { net(); return 'driver'; }, async myPermissions() { net(); return { dockets: 'edit' }; },
-    async claimFirstAdmin() { return ''; }, async peopleForMyPhone() { net(); return []; },
+    async peopleForMyPhone() { net(); return []; },
     async list(table, filter) { net(); return Object.values(t(table)).filter(r => Object.entries(filter ?? {}).every(([k, v]) => r[k] === v)).map(r => ({ ...r })); },
     async get(table, id) { net(); return t(table)[id] ? { ...t(table)[id] } : null; },
     async save(table, row) {

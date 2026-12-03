@@ -17,10 +17,8 @@ select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000001', null, '6140000000
 select pg_temp.check(public.app_role() = 'driver', 'crew phone resolves to driver role');
 select pg_temp.check((select count(*) from public.people_for_my_phone()) = 2, 'name list shows 2 people assigned to the phone');
 
--- first admin claim
+-- system admin: added directly (claim_first_admin was removed on 3 Dec 2026; SYS.ADM logins are added only by SYS.ADM)
 select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000009', 'boss@example.com', null);
 select pg_temp.check(public.app_role() is null, 'unknown email has no role');
-select pg_temp.check(public.claim_first_admin('Test admin') = 'You are now the system admin (SYS.ADM).', 'first admin claim works');
-select pg_temp.check(public.app_role() = 'admin', 'claimed user is admin');
-select pg_temp.as_user('aaaaaaaa-0000-0000-0000-000000000008', 'other@example.com', null);
-select pg_temp.check(public.claim_first_admin() like 'A system admin (SYS.ADM) already exists%', 'second claim refused');
+insert into public.app_logins(label, email, role, active) values ('Test admin', 'boss@example.com', 'admin', true);
+select pg_temp.check(public.app_role() = 'admin', 'SYS.ADM login resolves to admin');

@@ -77,6 +77,17 @@ test('sign-in: an email or mobile not set up in the portal gets no code', async 
   await expect(page.locator('#login-code')).toHaveCount(0);
 });
 
+test('crew phone numbers: office can view them, only SYS.ADM can change them', async ({ page }) => {
+  await page.goto('?demo=1#/login');
+  await page.evaluate(() => localStorage.clear());
+  await signInEmail(page, 'office@demo.local');
+  await page.goto('?demo=1#/admin/work_phones');
+  await expect(page.locator('.readonly-note')).toContainText('Read only');
+  await expect(page.getByText('Crew phone 1').first()).toBeVisible();
+  await page.goto('?demo=1#/admin/people');
+  await expect(page.locator('.readonly-note')).toHaveCount(0);
+});
+
 async function signInEmail(page: import('@playwright/test').Page, email: string) {
   await page.goto('?demo=1#/login');
   await page.click('text=Email');

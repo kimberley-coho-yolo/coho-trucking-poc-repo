@@ -14,7 +14,7 @@ select pg_temp.check(public.can_sign_in('waiting@example.com', null), 'a login w
 select pg_temp.check(not public.can_sign_in('stranger@example.com', null), 'unknown email is refused');
 select pg_temp.check(not public.can_sign_in('left@example.com', null), 'inactive login is refused');
 select pg_temp.check(public.can_sign_in(null, '0400 000 001'), 'mobile on a login is allowed');
-select pg_temp.check(public.can_sign_in(null, '+61 400 000 009'), 'crew phone with no login is allowed (same as the SMS hook)');
+select pg_temp.check(not public.can_sign_in(null, '+61 400 000 009'), 'crew phone with no login is refused (3 Dec 2026: logins only)');
 select pg_temp.check(not public.can_sign_in(null, '0499 999 999'), 'unknown mobile is refused');
 select pg_temp.check(not public.can_sign_in('', ''), 'nothing typed is refused');
 select pg_temp.check(not public.can_sign_in(null, null), 'null is refused');

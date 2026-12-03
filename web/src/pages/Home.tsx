@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { backend, type Row } from '../lib/backend';
 import { useAccess, useApp } from '../state';
 import { ADMIN_FEATURES, DATA_FEATURES } from '../lib/permissions';
-import { DataTable, errText, Page } from '../components/ui';
+import { DataTable, Page } from '../components/ui';
 import { AssignedStatus, JobsToday } from '../components/assign';
 
 export default function Home() {
@@ -11,7 +11,6 @@ export default function Home() {
   const can = useAccess();
   const nav = useNavigate();
   const [open, setOpen] = useState<Row[]>([]);
-  const [msg, setMsg] = useState('');
   useEffect(() => {
     if (!role) return;
     backend().list('shifts', {}, { column: 'created_at', ascending: false }).then(r =>
@@ -21,9 +20,7 @@ export default function Home() {
   if (!role) return (
     <Page title="No access yet">
       <p>You are signed in as <b>{session?.email ?? session?.phone}</b> but this login has no role.</p>
-      <p>Ask a system admin (SYS.ADM) to add you under <b>Admin &gt; Logins and roles</b>. If this is a brand-new system with no system admin (SYS.ADM) yet, you can become the first one.</p>
-      <button onClick={async () => { try { setMsg(await backend().claimFirstAdmin()); await refresh(); } catch (e) { setMsg(errText(e)); } }}>Make me the first system admin (SYS.ADM)</button>
-      {msg && <p className="note">{msg}</p>}
+      <p>Ask a system admin (SYS.ADM) to add you under <b>Admin &gt; Logins and roles</b>.</p>
     </Page>
   );
 

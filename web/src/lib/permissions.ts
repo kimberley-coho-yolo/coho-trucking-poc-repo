@@ -104,5 +104,16 @@ export const TABLE_FEATURE: Partial<Record<TableName, string>> = {
   form_submissions: 'forms', form_files: 'forms', app_settings: 'settings', sms_outbox: 'docket_assign',
 };
 
+/** Tables that anyone with the table's function can read, but only whoever can edit this other function may change.
+ *  Crew phone numbers decide who can sign in, so changing them needs "Logins and roles" (SYS.ADM only). */
+export const WRITE_FEATURE: Partial<Record<TableName, string>> = { work_phones: 'logins' };
+
+/** hidden / read / edit for an Admin list, with WRITE_FEATURE applied. Same rule as the database policies. */
+export function tableAccess(p: Perms, table: TableName): Access {
+  const a = best(p, TABLE_FEATURE[table] ?? 'settings');
+  const w = WRITE_FEATURE[table];
+  return a === 'edit' && w && !canEdit(p, w) ? 'read' : a;
+}
+
 export const DATA_FEATURES = ['data_transfer', 'integration_data', 'query', 'integrations'];
 export const ADMIN_FEATURES = ['people', 'fleet', 'customers', 'planning', 'logins'];

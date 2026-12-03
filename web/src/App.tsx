@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { backend, type Role, type Row, type Session } from './lib/backend';
 import { AppCtx } from './state';
-import { ADMIN_FEATURES, best, canRead, DATA_FEATURES, TABLE_FEATURE, type Perms } from './lib/permissions';
+import { ADMIN_FEATURES, best, canRead, DATA_FEATURES, tableAccess, type Perms } from './lib/permissions';
 import { Guard } from './components/ui';
 import Settings from './pages/Settings';
 import type { TableName } from './lib/schema';
@@ -135,5 +135,5 @@ export default function App() {
 /** Admin lists follow the function that owns each table (e.g. Trucks follows "Trucks, trailers and equipment"). */
 function AdminRoute({ perms }: { perms: Perms }) {
   const { table } = useParams() as { table: TableName };
-  return <Guard access={best(perms, TABLE_FEATURE[table] ?? 'settings')}><AdminTable /></Guard>;
+  return <Guard access={tableAccess(perms, table)}><AdminTable /></Guard>;
 }

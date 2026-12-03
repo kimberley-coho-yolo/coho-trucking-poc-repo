@@ -5,7 +5,7 @@ import { TABLES, TABLE_LIST, type TableName } from '../lib/schema';
 import { autoMap, downloadRows, mapRows, readFile, templateRows, type Sheet } from '../lib/importExport';
 import { linkTrucks, runMatching } from '../lib/runMatching';
 import { clearRefCache, DataTable, EditOnly, errText, FieldGrid, Guard, Page, useReadOnly, useToast } from '../components/ui';
-import { TABLE_FEATURE, type Perms, canEdit, canRead } from '../lib/permissions';
+import { TABLE_FEATURE, type Perms, canEdit, canRead, tableAccess } from '../lib/permissions';
 import { useAccess } from '../state';
 import { DemoBackend } from '../lib/demoBackend';
 
@@ -26,7 +26,7 @@ function tableUploadable(p: Perms, t: TableName) {
   if (['gps_trips', 'prestart_records'].includes(t)) return canEdit(p, 'integration_data');
   if (!canEdit(p, 'data_transfer')) return false;
   if (DRIVER_WORK.includes(t)) return canEdit(p, 'all_work');
-  return canEdit(p, TABLE_FEATURE[t] ?? 'settings');
+  return tableAccess(p, t) === 'edit';
 }
 
 export default function DataPage() {

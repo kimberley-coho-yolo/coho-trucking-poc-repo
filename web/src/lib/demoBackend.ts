@@ -8,7 +8,7 @@ import { normPhone, samePhone } from './phone';
 import { cleanFullName, surname } from './newDrivers';
 import { demoSeed, demoSettings } from './demoSeed';
 import { daysCovered, docketEntries, docketPeopleDays, planDay } from './timesheetSync';
-import { best, canEdit, canRead, effectiveAccess, FEATURES, TABLE_FEATURE, type Perms } from './permissions';
+import { best, canEdit, canRead, effectiveAccess, FEATURES, TABLE_FEATURE, WRITE_FEATURE, type Perms } from './permissions';
 
 const KEY = 'coho-poc-demo-db-v1';
 const SESSION_KEY = 'coho-poc-demo-session-v1';
@@ -137,8 +137,7 @@ export class DemoBackend implements Backend {
     const email = t.email?.trim().toLowerCase();
     const known = email
       ? this.t('app_logins').some(l => l.active !== false && l.email?.trim().toLowerCase() === email)
-      : !!t.phone && (this.t('app_logins').some(l => l.active !== false && samePhone(l.phone, t.phone))
-        || this.t('work_phones').some(w => w.active !== false && samePhone(w.phone, t.phone)));
+      : !!t.phone && this.t('app_logins').some(l => l.active !== false && samePhone(l.phone, t.phone));
     if (!known) throw new Error(notSetUpMessage(t));
   }
   async verifyCode(t: { email?: string; phone?: string }, code: string) {
@@ -170,11 +169,6 @@ export class DemoBackend implements Backend {
     return out;
   }
   async myPermissions() { return this.perms(); }
-  async claimFirstAdmin() {
-    if (this.t('app_logins').some(l => l.role === 'admin' && l.active !== false)) return 'A system admin (SYS.ADM) already exists. Ask them to add you.';
-    this.t('app_logins').push({ id: uuid(), label: 'First system admin', email: this.session?.email, phone: this.session?.phone, role: 'admin', active: true });
-    this.persist(); return 'You are now the system admin (SYS.ADM).';
-  }
   // ---------- diagnostics (same rules as client_errors, diagnostic_report_runs and the two Edge Functions) ----------
   private diag(name: 'client_errors' | 'diagnostic_report_runs') { return (this.db[name] ??= []); }
   /** Demo stand-in for report-client-error: stores the report in this browser. Same 30 per 10 minutes limit. */
@@ -367,6 +361,8 @@ export class DemoBackend implements Backend {
         || (table === 'timesheet_lines' && this.myPeople().includes(existing.person_id) && (canEdit(p, 'shifts') || canEdit(p, 'forms')));
       return best(p, 'all_work') === 'edit' || (own && canEdit(p, f!)) || (table === 'timesheet_lines' && !!existing && canEdit(p, 'approvals'));
     }
+    const w = WRITE_FEATURE[table];
+    if (w && !canEdit(p, w)) return false;
     return f ? canEdit(p, f) : role === 'admin';
   }
 

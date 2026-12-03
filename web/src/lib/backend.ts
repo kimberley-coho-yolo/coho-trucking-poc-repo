@@ -35,7 +35,6 @@ export interface Backend {
   signOut(): Promise<void>;
   myRole(): Promise<Role | null>;
   myPermissions(): Promise<Perms>;               // hidden / read / edit for every function, for the signed-in user
-  claimFirstAdmin(): Promise<string>;
   peopleForMyPhone(): Promise<Row[]>;
   // data
   list(table: TableName, filter?: Filter, order?: { column: string; ascending?: boolean }): Promise<Row[]>;

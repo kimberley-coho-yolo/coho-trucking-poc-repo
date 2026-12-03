@@ -48,11 +48,6 @@ export class SupabaseBackend implements Backend {
     if (error) throw error;
     return (data as Perms) ?? {};
   }
-  async claimFirstAdmin() {
-    const { data, error } = await this.sb.rpc('claim_first_admin', { p_label: 'First system admin' });
-    if (error) throw error;
-    return data as string;
-  }
   async peopleForMyPhone() {
     const { data, error } = await this.sb.rpc('people_for_my_phone');
     if (error) throw error;

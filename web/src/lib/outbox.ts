@@ -192,7 +192,6 @@ export class OfflineBackend implements Backend {
   myRole() { return this.cached('role', () => this.inner.myRole()); }
   myPermissions() { return this.cached('perms', () => this.inner.myPermissions()) as Promise<Perms>; }
   peopleForMyPhone() { return this.cached('people', () => this.inner.peopleForMyPhone()) as Promise<Row[]>; }
-  claimFirstAdmin() { return this.inner.claimFirstAdmin(); }
   async kickTexts() { if (this.isOnline()) await this.inner.kickTexts?.().catch(() => null); }
   // new drivers need signal: they change several tables at once on the server
   private needSignal() { if (!this.isOnline()) throw new Error('No signal. Adding or checking a new driver needs signal.'); }
