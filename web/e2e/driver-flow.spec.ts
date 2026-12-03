@@ -45,7 +45,9 @@ test('"Use this prestart" saves the Gearbox reference on the shift', async ({ pa
   await page.evaluate(() => {
     const db = JSON.parse(localStorage.getItem('coho-poc-demo-db-v1')!);
     const truck = db.trucks.find((t: any) => t.qr_value === 'COHO-TRUCK-04');
-    (db.prestart_records ??= []).push({ id: 'pr-e2e', truck_id: truck.id, result: 'passed', gearbox_ref: 'GB-E2E-1', done_at: new Date(Date.now() - 3.6e6).toISOString() });
+    // the only one for this truck: the seed's "yesterday 18:05" record is within 12 hours when CI runs in UTC
+    db.prestart_records = (db.prestart_records ?? []).filter((r: any) => r.truck_id !== truck.id);
+    db.prestart_records.push({ id: 'pr-e2e', truck_id: truck.id, result: 'passed', gearbox_ref: 'GB-E2E-1', done_at: new Date(Date.now() - 3.6e6).toISOString() });
     localStorage.setItem('coho-poc-demo-db-v1', JSON.stringify(db));
   });
   await page.reload();

@@ -77,3 +77,27 @@ npm run e2e                 # browser tests; builds and serves the app itself
 4. If an Edge Function changed, deploy it through the Supabase connector and confirm it is ACTIVE with a new version. Kimberley adds any new function secrets herself.
 5. Any data fix or recalculation: dry run first, then only with her yes, then report before and after totals.
 6. Tell Kimberley the result in plain words, with the commit id.
+
+## 8. Documentation conventions
+
+Where each kind of doc lives:
+
+| Doc | Where | Format | Who updates it |
+|---|---|---|---|
+| Project overview, quick start, test commands, change loop | `README.md` | Markdown | Claude, kept in step with the code |
+| Working rules for code changes | `CONTRIBUTING.md` | Markdown, short bullets | Claude |
+| Feature and support notes (for example SMS sign-in) | `docs/*.md` | Markdown: numbered steps for "how it works", bullets for settings and support | Claude |
+| Record of automatic doc updates | `docs/DOCS_CHANGELOG.md` | Markdown, newest first | the `update-docs` skill |
+| Developer Manual, User Manual | `docs/*.docx` | Word | Only when Kimberley says so (section 6, step 6) |
+| Technical Architecture, How Timesheets Work | OneDrive > Documents > Coho Group IT > Trucking spreadsheet | Word | Only when Kimberley says so |
+| Diagrams (tech stack, data flow, ER) | `docs/diagrams/*.mmd` with a matching `.png` | Mermaid source plus picture | Update both together, never the `.mmd` alone |
+| Screenshots for the manuals | `docs/screens/*.png` | PNG | With the manuals |
+| Handover history | `docs/COWORK_HISTORY.md` | Markdown, cited | Dated record, not edited after the fact |
+
+Formatting standards:
+- Plain, short sentences in Australian English. No em-dashes. Humanised, not template text.
+- Commands go in fenced code blocks exactly as they run, from the folder they run in.
+- Name files, tables, functions and settings in backticks. Never write secret values, phone numbers, staff names or vehicle registrations: the repo is public. Use `[removed]`.
+- Only document what the code at `main` does. No planned or half built features.
+
+Before a release (or any push that changes commands, setup, roles, Edge Functions or migrations), run the `update-docs` skill and read its "Needs a person" list. It also runs every day in GitHub Actions (`.github/workflows/daily-docs.yml`) and opens a pull request on `docs/auto-update` when docs changed. That pull request is a suggestion: Kimberley reviews and merges it.
