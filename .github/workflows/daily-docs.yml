@@ -1,0 +1,44 @@
+name: Daily docs update
+# Every day at 02:00 UTC (12:00 Brisbane), and on demand from the Actions tab:
+# Claude Code runs the update-docs skill (.claude/skills/update-docs/SKILL.md) over the last 24 hours of commits
+# and, only if Markdown docs changed, opens or updates a pull request on branch docs/auto-update.
+# Needs the repo secret ANTHROPIC_API_KEY, and Settings > Actions > General >
+# "Allow GitHub Actions to create and approve pull requests" switched on.
+on:
+  schedule:
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  update-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history so git log --since and git diff can see every commit
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22   # same Node as ci.yml
+      - name: Run the update-docs skill (Claude Code, headless)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          npx --yes @anthropic-ai/claude-code -p "Run the update-docs skill to audit commits from the last 24 hours and update affected documentation." \
+            --allowedTools "Bash(git log:*),Bash(git diff:*),Bash(git status:*),Read,Write,Edit,Glob,Grep" \
+            > "$RUNNER_TEMP/docs-summary.md"
+          cat "$RUNNER_TEMP/docs-summary.md"
+      - name: Open a pull request if docs changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: docs/auto-update
+          title: "Docs: daily update from recent commits"
+          commit-message: "Update docs to match recent commits (update-docs skill)"
+          body-path: ${{ runner.temp }}/docs-summary.md
+          labels: documentation
+          # Only doc files can go into the pull request, even if the run touched anything else.
+          add-paths: |
+            README.md
+            CONTRIBUTING.md
+            docs/*.md
