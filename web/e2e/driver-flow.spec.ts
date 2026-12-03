@@ -566,10 +566,13 @@ test('diagnostics: a test crash shows "Something went wrong" and appears on Diag
   // an error the page survives
   await page.evaluate(() => { setTimeout(() => { throw new Error('Background oops'); }, 0); });
   await expect(page.getByRole('heading', { name: 'Diagnostics' })).toBeVisible();
-  await page.goto('?demo=1#/');
-  await page.goto('?demo=1#/diagnostics');
+  // The report is saved in the background and Diagnostics reads the list once when it opens, so reopen it until it shows.
   const survived = page.locator('.problem', { hasText: 'Error: Background oops' });
-  await expect(survived).toContainText('uncaught error, page kept working');
+  await expect(async () => {
+    await page.goto('?demo=1#/');
+    await page.goto('?demo=1#/diagnostics');
+    await expect(survived).toContainText('uncaught error, page kept working', { timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
 
   await page.click('button:has-text("Send a test report")');
   await expect(page.locator('.toast')).toContainText('Test report sent');
