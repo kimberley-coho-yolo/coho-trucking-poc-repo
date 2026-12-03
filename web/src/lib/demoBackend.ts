@@ -344,6 +344,7 @@ export class DemoBackend implements Backend {
     if (table === 'import_batches') return canEdit(p, 'data_transfer') || canEdit(p, 'integration_data');
     if (table === 'app_settings') return canEdit(p, 'settings');
     if (table === 'form_submissions') {
+      if ((body?.form_type ?? existing?.form_type) === 'expense_reimbursement') return false;   // expense claims are in the Coho Finance Portal
       if (!existing) return canEdit(p, 'forms') || canEdit(p, 'all_work') || canEdit(p, 'approvals');
       return canEdit(p, 'approvals') || (canEdit(p, 'all_work') && existing.form_type !== 'expense_reimbursement')
         || (canEdit(p, 'forms') && ['draft', 'returned'].includes(existing.status) && this.formMine(existing));

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addDays, DEFAULT_PERIOD, fortnightTotals, linesTotal, periodDays, periodEnd, periodStart, SIMPLE_FORMS, submitBy, timesheetReminders, weekday } from './forms';
+import { addDays, DEFAULT_PERIOD, fortnightTotals, periodDays, periodEnd, periodStart, SIMPLE_FORMS, submitBy, timesheetReminders, weekday } from './forms';
 import { DemoBackend } from './demoBackend';
 
 describe('timesheet periods (weeks start on Monday by default)', () => {
@@ -52,20 +52,23 @@ describe('timesheet periods (weeks start on Monday by default)', () => {
   });
 });
 
-describe('expense claims and checklists', () => {
+describe('checklists', () => {
   beforeEach(() => localStorage.clear());
-  it('adds up expense lines', () => {
-    expect(linesTotal([{ amount: 55.5 }, { amount: '20.25' }, {}], 'amount')).toBe(75.75);
+  it('expense claims are not offered and cannot be saved (they are in the Coho Finance Portal)', async () => {
+    expect(SIMPLE_FORMS.map(f => f.code)).not.toContain('expense_reimbursement');
+    const driver = new DemoBackend();
+    await driver.verifyCode({ phone: '0400 000 001' }, '123456');
+    await expect(driver.save('form_submissions', { form_type: 'expense_reimbursement', status: 'draft' })).rejects.toThrow();
   });
   it('every simple form has a sign-off and an approval step', () => {
     for (const f of SIMPLE_FORMS) { expect(f.signoff.title).toBeTruthy(); expect(f.approval.verb).toBeTruthy(); }
   });
-  it('a driver cannot approve their own claim; once approved it is locked; others cannot see the claim', async () => {
+  it('a driver cannot approve their own checklist; once approved it is locked', async () => {
     const driver = new DemoBackend();
     await driver.verifyCode({ phone: '0400 000 001' }, '123456');
     const alex = (await driver.peopleForMyPhone()).find(p => p.full_name === 'Alex Driver')!;
-    const claim = await driver.save('form_submissions', { form_type: 'expense_reimbursement', status: 'draft', person_id: alex.id, data: { lines: [{ item: 'Fuel', amount: 55.5 }] } });
-    await driver.save('form_files', { submission_id: claim.id, kind: 'receipt', data_url: 'data:image/jpeg;base64,AAAA' });
+    const claim = await driver.save('form_submissions', { form_type: 'land_fire_risk', status: 'draft', person_id: alex.id, data: { property_name: 'Test block' } });
+    await driver.save('form_files', { submission_id: claim.id, kind: 'photo', data_url: 'data:image/jpeg;base64,AAAA' });
     await expect(driver.save('form_submissions', { ...claim, status: 'approved' })).rejects.toThrow(/approvals/);
     const sent = await driver.save('form_submissions', { ...claim, status: 'submitted' });
     await expect(driver.save('form_submissions', { ...sent, title: 'changed' })).rejects.toThrow();     // submitted: driver can no longer change it

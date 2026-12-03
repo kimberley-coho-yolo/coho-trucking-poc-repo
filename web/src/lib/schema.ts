@@ -367,10 +367,10 @@ export const TABLES: Record<TableName, TableDef> = {
     ],
   },
   form_submissions: {
-    name: 'form_submissions', label: 'Forms (timesheets, expenses, checklists)', group: 'Driver work',
+    name: 'form_submissions', label: 'Forms (timesheets, checklists)', group: 'Driver work',
     display: r => [r.form_type, r.period_start].filter(Boolean).join(' '),
     fields: [
-      { name: 'form_type', label: 'Form', type: 'select', options: ['driver_timesheet', 'expense_reimbursement', 'land_fire_risk'] },
+      { name: 'form_type', label: 'Form', type: 'select', options: ['driver_timesheet', 'land_fire_risk'] },
       { name: 'status', label: 'Status', type: 'select', options: ['draft', 'submitted', 'approved', 'returned'] },
       { name: 'person_id', label: 'Person', type: 'ref', ref: 'people' },
       { name: 'period_start', label: 'Date / fortnight beginning', type: 'date' },
@@ -396,7 +396,7 @@ export const TABLES: Record<TableName, TableDef> = {
     fields: [{ name: 'id', label: 'Setting', type: 'text' }, { name: 'description', label: 'What it does', type: 'text' }],
   },
   form_files: {
-    name: 'form_files', label: 'Form photos and receipts', group: 'Driver work',
+    name: 'form_files', label: 'Form photos', group: 'Driver work',
     display: r => r.file_name || r.kind || '',
     fields: [
       { name: 'kind', label: 'Kind', type: 'text' },

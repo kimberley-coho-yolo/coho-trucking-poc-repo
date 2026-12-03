@@ -3,12 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { backend, type Row } from '../lib/backend';
 import { simpleForm } from '../lib/forms';
 import { EditOnly, errText, FieldGrid, FieldInput, fmt, nowIso, Page, ReadOnlyArea, SignaturePad, useToast } from '../components/ui';
-import { ImageFiles, LinesEditor } from '../components/forms';
+import { ImageFiles } from '../components/forms';
 import { useAccess } from '../state';
 
 const isConflict = (e: unknown) => (e as any)?.code === '40001' || /changed on another device/i.test(errText(e));
 
-// Expense reimbursement and the land pre-inspection / fire risk checklist (and any later simple form).
+// The land pre-inspection / fire risk checklist (and any later simple form).
 export default function FormPage() {
   const { id } = useParams() as { id: string };
   const nav = useNavigate();
@@ -80,7 +80,6 @@ export default function FormPage() {
   return (
     <Page title={def.label} actions={<span className={'pill ' + status}>{status}</span>} howTo={<ol>
       <li>Same questions as the paper form ({def.ref}). Fill in what you know and tap <b>Save</b>; come back any time from <b>Forms</b>.</li>
-      {def.lines && <li>Add one line per item with <b>{def.lines.addLabel}</b>. The total adds up for you.</li>}
       {def.sections.some(s => s.files) && <li>Photos save as soon as you add them. They are shrunk to keep the form quick on a phone signal.</li>}
       <li>Sign in the <b>{def.signoff.title}</b> box, then tap <b>Send for approval</b>. After that only an approver can change it.</li>
       <li>If it comes back as <b>returned</b>, read the comment, fix it and send it again.</li>
@@ -105,13 +104,6 @@ export default function FormPage() {
             {sec.files && <ImageFiles submissionId={sub.id} def={sec.files} files={files} onChanged={loadFiles} locked={locked} />}
           </fieldset>
         ))}
-        {def.lines && <fieldset><legend>{def.lines.title}</legend>
-          <LinesEditor fields={def.lines.fields} lines={data.lines ?? []} onChange={l => setData({ ...data, lines: l })}
-            addLabel={def.lines.addLabel} max={def.lines.max} totalField={def.lines.totalField} />
-        </fieldset>}
-        {def.code === 'expense_reimbursement' && <fieldset><legend>Receipts</legend>
-          <ImageFiles submissionId={sub.id} def={{ kind: 'receipt', title: 'Receipt photos', help: 'One photo per receipt', max: 20 }} files={files} onChanged={loadFiles} locked={locked} />
-        </fieldset>}
         <fieldset><legend>{def.signoff.title}</legend>
           <FieldInput field={{ name: 'signed_name', label: def.signoff.nameLabel, type: 'text' }} value={data.signed_name} onChange={v => setData({ ...data, signed_name: v })} />
           <SignaturePad key={'s' + (sub.signature_png ? 1 : 0) + sub.id} value={sub.signature_png} onChange={v => set({ signature_png: v })} />

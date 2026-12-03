@@ -151,11 +151,7 @@ details.driver-group td.row button { margin-right: 6px; }
 .nowrap { white-space: nowrap; }
 textarea { font: inherit; }
 .stack .big small { display:block; }
-/* ---------- forms: timesheet, expenses, checklists ---------- */
-.lines { display:flex; flex-direction:column; gap: 8px; }
-.line-row { display:grid; grid-template-columns: 28px 1fr auto; gap: 8px; align-items:start; border:1px solid var(--line); border-radius: 8px; padding: 8px; }
-.line-no { font-weight:700; color: var(--slate); padding-top: 26px; }
-.lines-total { font-size: 1.05rem; }
+/* ---------- forms: timesheet, checklists ---------- */
 .thumbs { display:flex; flex-wrap:wrap; gap: 10px; margin: 8px 0; }
 .thumb { width: 150px; margin:0; display:flex; flex-direction:column; gap: 4px; }
 .thumb img { width:150px; height:150px; object-fit: cover; border-radius: 6px; border:1px solid var(--line); }

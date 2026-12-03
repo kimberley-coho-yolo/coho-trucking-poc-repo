@@ -30,6 +30,11 @@ Bring the Markdown docs in line with what the code does now. You are a documenta
 - `docs/COWORK_HISTORY.md`. A dated handover record, not living docs.
 - `CLAUDE.md`. Project rules owned by Kimberley.
 - OneDrive Word docs named in `CLAUDE.md` section 6 (Technical Architecture, How Timesheets Work).
+- Architecture documents in OneDrive > Coho Group IT Enterprise Architect Overview (not in the repo, so a run in GitHub Actions cannot open them). Flag the ones a change affects:
+  - `Coho_Drive_Solution_Architecture.docx`: stack versions, components, table, view, foreign key and function counts, data dictionary (Appendix A), sign-in rules, roles and features, secret names, workflows, non-functional position, known gaps.
+  - `Coho_Drive_Architecture.drawio`: pages Solution architecture, Integrations, Data flow, Security and access, Build and deploy, and the ERD pages. The figures in the Solution Architecture docx are pictures of these pages, so they go stale with them.
+  - `Coho_Group_Technical_Landscape.drawio`, `Coho_Group_Technical_Landscape_Reference.docx` and `Coho_Group_IT_Enterprise_Architecture_Overview <date>.pptx`: only their Coho Drive lines (hosting, stack, Edge Functions, external links such as Mobile Message and Gmail SMTP).
+  - Leave the Coho Finance Portal and Coho News files alone: they belong to other projects.
 
 ## Steps
 

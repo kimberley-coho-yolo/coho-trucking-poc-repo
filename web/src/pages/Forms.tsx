@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { backend, type Row } from '../lib/backend';
-import { FORM_LABELS, linesTotal, SIMPLE_FORMS } from '../lib/forms';
+import { FORM_LABELS, SIMPLE_FORMS } from '../lib/forms';
 import { EditOnly, errText, fmt, Page, refLabel, todayIso, useRows, useToast } from '../components/ui';
 import { useAccess, useApp } from '../state';
 
-// Timesheets, expense claims and checklists: start one, carry on, and (approvers) see what is waiting.
+// Timesheets and checklists: start one, carry on, and (approvers) see what is waiting.
 export default function Forms() {
   const nav = useNavigate();
   const toast = useToast();
@@ -34,19 +34,17 @@ export default function Forms() {
     try {
       const s = await backend().save('form_submissions', {
         form_type: code, status: 'draft', person_id: person?.id ?? null, period_start: todayIso(),
-        data: { claimant_name: person?.full_name ?? '', signed_name: person?.full_name ?? '' },
+        data: { signed_name: person?.full_name ?? '' },
       });
       nav('/forms/' + s.id);
     } catch (e) { toast.show(errText(e), 'err'); }
   };
-  const detail = (s: Row) => s.form_type === 'expense_reimbursement' ? `$${linesTotal(s.data?.lines, 'amount').toFixed(2)}`
-    : s.form_type === 'land_fire_risk' ? [s.data?.property_name, s.data?.idp_number && 'IDP ' + s.data.idp_number].filter(Boolean).join(' · ')
+  const detail = (s: Row) => s.form_type === 'land_fire_risk' ? [s.data?.property_name, s.data?.idp_number && 'IDP ' + s.data.idp_number].filter(Boolean).join(' · ')
       : s.data?.totals ? `${s.data.totals.totalHours} hrs · ${s.data.totals.infieldDays} infield days` : '';
 
   return (
     <Page title="Forms" howTo={<ol>
       <li><b>Driver timesheet</b>: your fortnight, one line per day. Send it before 19:00 Tuesday to be paid this cycle.</li>
-      <li><b>Expense reimbursement</b>: add each item and a photo of each receipt.</li>
       <li><b>Land pre-inspection and fire risk</b>: the compliance checklist before land preparation and spraying.</li>
       <li>Everything saves as a draft until you sign and send it. {approver ? 'Forms sent to you are under Waiting for approval.' : 'Your supervisor approves it.'}</li>
     </ol>}>

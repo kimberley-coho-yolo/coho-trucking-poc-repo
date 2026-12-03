@@ -1,18 +1,11 @@
 // Forms that are not dockets, from the Landspray Supervisor's examples (19 Nov 2026):
 //  - 2024 Landspray Driver Timesheet Template (fortnightly)      -> driver_timesheet (screen: TimesheetFortnight)
-//  - Expense Reimbursement (4 companies, receipts pages)          -> expense_reimbursement
 //  - RDM Land Pre Inspection and Fire Risk Assessment Form        -> land_fire_risk
-// Fields are stored in form_submissions.data (JSON), photos and receipts in form_files.
+// Fields are stored in form_submissions.data (JSON), photos in form_files.
+// Expense claims live only in the Coho Finance Portal (Kimberley, 3 Dec 2026).
 import type { Field } from './schema';
 import type { Row } from './backend';
 import { round2 } from './kmMatch';
-
-export const COMPANIES = [
-  'Coho Resources Pty Ltd (ABN 67 159 604 529)',
-  'Mantl Australia Pty Ltd (ABN 50 611 383 503)',
-  'Coho Pipe Inspection Pty Ltd (ABN 56 602 723 884)',
-  'Sockeye Transport Pty Ltd (ABN 32 169 352 738)',
-];
 
 export interface FilesDef { kind: string; title: string; help: string; max: number }
 export interface SimpleFormDef {
@@ -21,7 +14,6 @@ export interface SimpleFormDef {
   ref: string;
   summary: string;
   sections: { title: string; help?: string; fields: Field[]; files?: FilesDef }[];
-  lines?: { title: string; addLabel: string; fields: Field[]; totalField?: string; max: number };
   signoff: { title: string; nameLabel: string };
   approval: { title: string; verb: string; nameLabel: string };
 }
@@ -30,29 +22,6 @@ const t = (name: string, label: string, help?: string): Field => ({ name, label,
 const area = (name: string, label: string, help?: string): Field => ({ name, label, type: 'textarea', help });
 
 export const SIMPLE_FORMS: SimpleFormDef[] = [
-  {
-    code: 'expense_reimbursement', label: 'Expense reimbursement', ref: 'Expense Reimbursement',
-    summary: 'Claim back money you spent for work. Add each item and a photo of each receipt.',
-    sections: [
-      {
-        title: 'Claim', fields: [
-          { name: 'company', label: 'Company', type: 'select', options: COMPANIES },
-          t('claimant_name', 'Name'),
-        ],
-      },
-      {
-        title: 'Bank details (only if different)', help: 'Payment goes into the same account as your wages unless you give a different account here.',
-        fields: [t('bsb', 'BSB'), t('account_no', 'Account number')],
-      },
-    ],
-    lines: {
-      title: 'Items', addLabel: 'Add an item', max: 30, totalField: 'amount',
-      fields: [{ name: 'date', label: 'Date', type: 'date' }, t('item', 'Item (supplier name)'),
-        { name: 'amount', label: '$ amount', type: 'number' }, t('comments', 'Comments')],
-    },
-    signoff: { title: 'Completed by', nameLabel: 'Name' },
-    approval: { title: 'Authorised by', verb: 'Authorise', nameLabel: 'Name' },
-  },
   {
     code: 'land_fire_risk', label: 'Land pre-inspection and fire risk assessment', ref: 'RDM Land Pre Inspection and Fire Risk Assessment Form',
     summary: 'Compliance checklist before land preparation and spraying: approvals, desktop review, ground truth, vegetation and fire risk.',
@@ -96,10 +65,6 @@ export const FORM_LABELS: Record<string, string> = {
   ...Object.fromEntries(SIMPLE_FORMS.map(f => [f.code, f.label])),
 };
 export const simpleForm = (code?: string | null) => SIMPLE_FORMS.find(f => f.code === code);
-
-export function linesTotal(lines: Row[] | undefined, field: string): number {
-  return round2((lines ?? []).reduce((s, l) => s + (Number(l[field]) || 0), 0));
-}
 
 // ---------- timesheet periods ----------
 // Weeks start on a day set by admin in Settings (default Monday; pays are done on Wednesday). Timesheets show a fortnight by default,
@@ -148,7 +113,7 @@ export function fortnightTotals(lines: Row[]): FortnightTotals {
   return { truckHours: round2(truckHours), truckAndDogHours: round2(truckAndDogHours), infieldDays, totalHours: round2(truckHours + truckAndDogHours) };
 }
 
-// ---------- photos and receipts: shrink before saving so forms stay quick on a phone signal ----------
+// ---------- photos: shrink before saving so forms stay quick on a phone signal ----------
 export async function shrinkImage(file: File, maxSide = 1280, quality = 0.72): Promise<string> {
   const url = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(file); });
   if (typeof document === 'undefined') return url;

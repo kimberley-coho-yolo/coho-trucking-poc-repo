@@ -47,7 +47,7 @@ export default function Home() {
         {can.read('drafts') && <Link className="card" to="/drafts">My drafts<small>Carry on where you left off</small></Link>}
         {can.read('all_work') && <Link className="card" to="/dockets">Dockets<small>New, clone and edit dockets for any crew</small></Link>}
         {can.read('docket_assign') && <Link className="card" to="/roster">Roster<small>Who has which docket, assign and reassign</small></Link>}
-        {(can.read('forms') || can.read('approvals')) && <Link className="card" to="/forms">Forms<small>Timesheet, expenses, land and fire risk checklist</small></Link>}
+        {(can.read('forms') || can.read('approvals')) && <Link className="card" to="/forms">Forms<small>Timesheet, land and fire risk checklist</small></Link>}
         {can.edit('faults') && <Link className="card" to="/fault/new">Report a fault<small>Goes to supervisor and HSE</small></Link>}
         {can.read('approvals') && <Link className="card" to="/approvals">Approvals<small>Timesheets waiting</small></Link>}
         {can.read('accounts_reports') && <Link className="card" to="/accounts">Accounts<small>Overdue timesheets, docket totals, timesheets vs dockets</small></Link>}

@@ -190,7 +190,7 @@ test('a change on one device shows on another device that has the docket open', 
   await ctx.close();
 });
 
-test('driver fills in a fortnight timesheet and an expense claim; supervisor approves both', async ({ page }) => {
+test('driver fills in a fortnight timesheet and a land checklist; supervisor approves both; no expense claims', async ({ page }) => {
   await page.goto('?demo=1#/login');
   await page.evaluate(() => localStorage.clear());
   await page.goto('?demo=1#/login');
@@ -227,14 +227,11 @@ test('driver fills in a fortnight timesheet and an expense claim; supervisor app
   await page.click('button:has-text("Send to supervisor")');
   await expect(page.locator('.toast')).toContainText('sent to your supervisor');
 
-  // expense claim with a receipt photo
+  // land checklist with a site photo; expense claims are in the Coho Finance Portal, not here
   await page.click('button:has-text("Back to forms")');
-  await page.click('button.card:has-text("Expense reimbursement")');
-  await page.selectOption('#f-company', { index: 1 });
-  await page.click('button:has-text("Add an item")');
-  await page.fill('#f-item-0', 'Fuel - Roma BP');
-  await page.fill('#f-amount-0', '55.50');
-  await expect(page.locator('.lines-total')).toContainText('$55.50');
+  await expect(page.locator('button.card:has-text("Expense")')).toHaveCount(0);
+  await page.click('button.card:has-text("Land pre-inspection")');
+  await page.fill('#f-property_name', 'Test block');
   await page.locator('.image-files input[type=file]').last().setInputFiles('e2e/receipt.png');
   await expect(page.locator('.thumb img')).toHaveCount(1);
   const pad2 = page.locator('canvas.sig').first();
@@ -253,9 +250,9 @@ test('driver fills in a fortnight timesheet and an expense claim; supervisor app
   await page.click('button:has-text("Sign in")');
   await page.click('nav >> text=Forms');
   await expect(page.locator('button[role=tab]:has-text("Waiting for approval (2)")')).toBeVisible();
-  await page.click('tr:has-text("Expense reimbursement") button:has-text("Open")');
+  await page.click('tr:has-text("Land pre-inspection") button:has-text("Open")');
   await page.fill('#f-approver_name', 'Lindsay Harris');
-  await page.click('.savebar >> text=Authorise');
+  await page.click('.savebar >> text=Approve');
   await expect(page.locator('.pill.approved')).toBeVisible();
   await page.click('button:has-text("Back to forms")');
   await page.click('tr:has-text("Driver timesheet") button:has-text("Open")');
