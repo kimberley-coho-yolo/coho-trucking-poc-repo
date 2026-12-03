@@ -19,6 +19,13 @@ export interface Session {
   phone?: string | null;
 }
 
+/** Shown when someone asks for a code for an email or mobile that is not set up in the portal. No code is sent. */
+export function notSetUpMessage(t: { email?: string; phone?: string }) {
+  return t.phone
+    ? 'This number is not set up for Coho Drive. Ask a system admin (SYS.ADM) to add it under Admin > Logins and roles.'
+    : 'This email is not set up for Coho Drive. Ask a system admin (SYS.ADM) to add it under Admin > Logins and roles.';
+}
+
 export interface Backend {
   mode: 'supabase' | 'demo';
   // sign-in

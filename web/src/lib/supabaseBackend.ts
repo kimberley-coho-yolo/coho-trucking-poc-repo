@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Backend, ClientErrorReport, Filter, Role, Row, Session, WatchSpec } from './backend';
-import { clean } from './backend';
+import { clean, notSetUpMessage } from './backend';
 import type { TableName } from './schema';
 import { toE164 } from './phone';
 import type { Perms } from './permissions';
@@ -20,6 +20,10 @@ export class SupabaseBackend implements Backend {
     return u ? { userId: u.id, email: u.email, phone: u.phone } : null;
   }
   async sendCode(t: { email?: string; phone?: string }) {
+    // Only emails and mobiles set up in the portal get a code (can_sign_in in the database).
+    const known = await this.sb.rpc('can_sign_in', t.phone ? { p_phone: t.phone } : { p_email: t.email ?? '' });
+    if (known.error) throw known.error;
+    if (known.data !== true) throw new Error(notSetUpMessage(t));
     const { error } = t.phone
       ? await this.sb.auth.signInWithOtp({ phone: toE164(t.phone) })
       : await this.sb.auth.signInWithOtp({ email: t.email!, options: { shouldCreateUser: true } });

@@ -2,7 +2,7 @@
 // Data is kept in this browser only (localStorage) and can be reset from the Data screen.
 import type { Backend, ClientErrorReport, Filter, Role, Row, Session, WatchSpec } from './backend';
 import { problemKey } from './errorReport';
-import { clean, uuid } from './backend';
+import { clean, notSetUpMessage, uuid } from './backend';
 import type { TableName } from './schema';
 import { normPhone, samePhone } from './phone';
 import { cleanFullName, surname } from './newDrivers';
@@ -132,7 +132,15 @@ export class DemoBackend implements Backend {
   private t(table: TableName) { return (this.db[table] ??= []); }
 
   async getSession() { return this.session; }
-  async sendCode() { /* demo: the code is always 123456 */ }
+  /** Same rule as can_sign_in in the database: only emails and mobiles set up in the portal get a code. Demo code is always 123456. */
+  async sendCode(t: { email?: string; phone?: string }) {
+    const email = t.email?.trim().toLowerCase();
+    const known = email
+      ? this.t('app_logins').some(l => l.active !== false && l.email?.trim().toLowerCase() === email)
+      : !!t.phone && (this.t('app_logins').some(l => l.active !== false && samePhone(l.phone, t.phone))
+        || this.t('work_phones').some(w => w.active !== false && samePhone(w.phone, t.phone)));
+    if (!known) throw new Error(notSetUpMessage(t));
+  }
   async verifyCode(t: { email?: string; phone?: string }, code: string) {
     if (code.trim() !== '123456') throw new Error('Demo code is 123456');
     const existing = this.t('app_logins').find(l => (t.email && l.email?.toLowerCase() === t.email.toLowerCase()) || (t.phone && samePhone(l.phone, t.phone)));

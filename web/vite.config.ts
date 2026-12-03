@@ -10,6 +10,8 @@ const sha = String((globalThis as { process?: { env?: Record<string, string | un
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(sha ? sha.slice(0, 7) : 'dev') },
+  // errorReport.test.ts reads the Edge Function copy of errorReport.ts to check both copies match.
+  server: { fs: { allow: ['.', '../supabase/functions/_shared'] } },
   plugins: [
     react(),
     VitePWA({

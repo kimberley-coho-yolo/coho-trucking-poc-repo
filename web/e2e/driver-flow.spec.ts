@@ -63,6 +63,20 @@ test('supervisor sees timesheets grouped by driver and approves all for one driv
   await expect(page.locator('details.driver-group summary')).toContainText('Sam Driver');
 });
 
+test('sign-in: an email or mobile not set up in the portal gets no code', async ({ page }) => {
+  await page.goto('?demo=1#/login');
+  await page.click('text=Email');
+  await page.fill('#login-target', 'stranger@example.com');
+  await page.click('text=Send code');
+  await expect(page.locator('.note')).toContainText('This email is not set up for Coho Drive');
+  await expect(page.locator('#login-code')).toHaveCount(0);
+  await page.click('text=Work mobile');
+  await page.fill('#login-target', '0499 999 999');
+  await page.click('text=Send code');
+  await expect(page.locator('.note')).toContainText('This number is not set up for Coho Drive');
+  await expect(page.locator('#login-code')).toHaveCount(0);
+});
+
 async function signInEmail(page: import('@playwright/test').Page, email: string) {
   await page.goto('?demo=1#/login');
   await page.click('text=Email');
