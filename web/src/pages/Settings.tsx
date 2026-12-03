@@ -4,11 +4,10 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { backend, type Row } from '../lib/backend';
 import { allowedLevels, effectiveAccess, FEATURES, type Access, type Feature } from '../lib/permissions';
 import { TABLES } from '../lib/schema';
-import { EditOnly, errText, FieldGrid, Page, useReadOnly, useToast } from '../components/ui';
+import { EditOnly, errText, FieldGrid, Page, todayIso, useReadOnly, useToast } from '../components/ui';
 import { useApp } from '../state';
 import { DAY_NAMES, DUE_TIME, periodEnd, periodStart, submitBy, weekday, type PeriodView } from '../lib/forms';
 import { periodSettingsFrom, reloadAppSettings } from '../lib/appSettings';
-import { todayIso } from '../components/ui';
 
 const LEVEL_LABEL: Record<Access, string> = { hidden: 'Hidden', read: 'Read only', edit: 'Edit' };
 const SHORT: Record<Access, string> = { hidden: '-', read: 'Read', edit: 'Edit' };
@@ -170,8 +169,7 @@ export default function Settings() {
                         disabled={readOnly || !ok.includes(a)}
                         onClick={() => setDraft({ ...draft, [f.code]: a })}>{LEVEL_LABEL[a]}</button>))}
                   </div>
-                  {sel !== 'admin' && f.admin_only_edit && <div className="lock">Only SYS.ADM can edit</div>}
-                  {sel !== 'admin' && !f.admin_only_edit && f.max_level === 'read' && <div className="lock">Only SYS.ADM can edit</div>}
+                  {sel !== 'admin' && (f.admin_only_edit || f.max_level === 'read') && <div className="lock">Only SYS.ADM can edit</div>}
                 </td>
               </tr>;
             })}

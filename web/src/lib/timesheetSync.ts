@@ -113,7 +113,7 @@ const sumOrNull = (xs: (number | null)[]) => xs.some(v => v !== null) ? xs.reduc
  * What the line for one driver and day should become.
  * Returns the row to insert or update, 'delete' to remove an untouched line we made, or null to leave it alone.
  */
-export function planDay(entries: Entry[], existing: Row | undefined, _shiftOf: (id: string) => Row | undefined, locationName: (id: string) => string | undefined,
+export function planDay(entries: Entry[], existing: Row | undefined, locationName: (id: string) => string | undefined,
   person_id: string, day: string, ownShifts: Row[] = [], shiftHasDockets: (shiftId: string) => boolean = () => true): Row | 'delete' | null {
   // The day's total is the person's OWN shift time (shifts they signed, split at midnight). On a two-shift daily report the docket
   // sits on the day operator's shift, and that time must never be added to the night operator. Own shifts count when the person has
@@ -136,7 +136,6 @@ export function planDay(entries: Entry[], existing: Row | undefined, _shiftOf: (
   const longShift = shifts.find(s => isLong(s.sign_in_at, s.sign_out_at, s.over_24h));
   const split = entries.some(e => e.split) || !!longShift;
   const note = entries.find(e => e.note)?.note ?? (longShift ? longNote(longShift.sign_in_at, longShift.sign_out_at) : null);
-  // dockets not on any shift add their own hours to the shift time
   // dockets not on any shift add their own hours (not two-shift reports: their operators sign their own shifts)
   const tot = span ? span + (sumOrNull(entries.filter(e => !e.shift_id && !e.two_shift).map(e => e.hours)) ?? 0) : hrs;
   const travel = r2(Math.max((tot ?? 0) - (hrs ?? 0), 0));

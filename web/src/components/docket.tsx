@@ -1,37 +1,10 @@
-// Building blocks for the docket forms: driver picker, rows table with totals, clone and new-docket panels.
+// Building blocks for the docket forms: rows table with totals, clone and new-docket panels.
 import { useState } from 'react';
 import type { Field } from '../lib/schema';
 import { backend, type Row } from '../lib/backend';
-import { cloneDocket, COMMON_FIELDS, defaultFormFor, FORMS, formFor, toView, total, type FormDef } from '../lib/docketForms';
+import { cloneDocket, COMMON_FIELDS, FORMS, formFor, toView, total, type FormDef } from '../lib/docketForms';
 import { EditOnly, errText, FieldGrid, FieldInput, fmt, refLabel, todayIso, useReadOnly, useRows } from './ui';
 import { PhoneAndDrivers } from './assign';
-
-/** Tick the drivers who should see this docket on their phone. */
-export function PeoplePicker({ value, onChange, disabled }: { value: string[]; onChange: (ids: string[]) => void; disabled?: boolean }) {
-  const people = useRows('people').filter(p => (p.active !== false && !p.pending) || value.includes(p.id));   // new drivers waiting to be checked are not offered
-  const [q, setQ] = useState('');
-  const shown = people.filter(p => !q || String(p.full_name ?? '').toLowerCase().includes(q.toLowerCase()) || value.includes(p.id));
-  if (disabled) return (
-    <div className="field"><span className="field-label">Drivers on this docket</span>
-      <div>{value.length ? value.map(id => <span key={id} className="pill chip">{people.find(p => p.id === id)?.full_name ?? 'Unknown'}</span>) : <span className="muted">None</span>}</div>
-    </div>);
-  return (
-    <div className="field people-picker">
-      <span className="field-label">Drivers on this docket</span>
-      <small className="help">Ticked drivers see this docket on their phone and can fill it in.</small>
-      {people.length > 8 && <input type="search" placeholder="Search names" value={q} onChange={e => setQ(e.target.value)} />}
-      <div className="chips">
-        {shown.map(p => {
-          const on = value.includes(p.id);
-          return <label key={p.id} className={'chip-toggle' + (on ? ' on' : '')}>
-            <input type="checkbox" checked={on} onChange={() => onChange(on ? value.filter(x => x !== p.id) : [...value, p.id])} />
-            {p.full_name}{p.department ? <small> · {p.department}</small> : null}
-          </label>;
-        })}
-      </div>
-    </div>
-  );
-}
 
 function CellValue({ field, value }: { field: Field; value: any }) {
   const ref = useRows(field.ref ?? 'integrations');
@@ -140,4 +113,3 @@ export function NewDocketPanel({ onDone, onCancel, defaults }: { onDone: (id: st
   );
 }
 
-export { defaultFormFor };

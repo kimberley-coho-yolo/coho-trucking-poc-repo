@@ -29,7 +29,7 @@ export default function DocketPage() {
   const [row, setRow] = useState<Row | null>(null);       // row being edited
   const [sign, setSign] = useState<Row>({});
   const [dirty, setDirty] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; conflict?: boolean } | null>(null);
+  const [notice, setNotice] = useState<{ text: string } | null>(null);
   const [missing, setMissing] = useState(false);
   const [cloning, setCloning] = useState(false);
   const [myShift, setMyShift] = useState<Row | null>(null);
@@ -103,7 +103,7 @@ export default function DocketPage() {
       if (opts.exit) nav(office ? '/dockets' : '/');
       else if (opts.close && d.shift_id) nav('/shift/' + d.shift_id);
     } catch (e) {
-      if (isConflict(e)) setNotice({ text: errText(e), conflict: true });
+      if (isConflict(e)) setNotice({ text: errText(e) });
       toast.show(errText(e), 'err');
     }
   };
@@ -207,7 +207,7 @@ export default function DocketPage() {
         {sign.signed_at && <p className="muted">Signed at {fmt(sign.signed_at)}</p>}
       </fieldset>}
 
-      {cloning && <ClonePanel src={{ ...fromView(d, 'dockets') }} rows={rows} onCancel={() => setCloning(false)}
+      {cloning && <ClonePanel src={fromView(d, 'dockets')} rows={rows} onCancel={() => setCloning(false)}
         onDone={newId => { setCloning(false); toast.show('Copy created'); nav('/docket/' + newId); }} />}
 
       <div className="savebar">

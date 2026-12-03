@@ -24,11 +24,11 @@ describe('timesheet from dockets (same rules as the database)', () => {
   });
   it('keeps hours the driver typed, and leaves submitted lines alone', () => {
     const es = docketEntries({ status: 'closed', work_date: '2026-11-20', start_at: '2026-11-19T20:00:00Z', end_at: '2026-11-20T07:00:00Z', assigned_person_ids: ['p1'] });
-    const kept = planDay(es, { id: 'l1', status: 'draft', total_hours: 12, hours_edited: true }, () => undefined, () => undefined, 'p1', '2026-11-20') as any;
+    const kept = planDay(es, { id: 'l1', status: 'draft', total_hours: 12, hours_edited: true }, () => undefined, 'p1', '2026-11-20') as any;
     expect(kept.total_hours).toBe(12);
     expect(kept.docket_hours).toBe(11);
-    expect(planDay(es, { id: 'l1', status: 'submitted' }, () => undefined, () => undefined, 'p1', '2026-11-20')).toBeNull();
-    expect(planDay([], { id: 'l1', status: 'draft', source: 'dockets' }, () => undefined, () => undefined, 'p1', '2026-11-20')).toBe('delete');
+    expect(planDay(es, { id: 'l1', status: 'submitted' }, () => undefined, 'p1', '2026-11-20')).toBeNull();
+    expect(planDay([], { id: 'l1', status: 'draft', source: 'dockets' }, () => undefined, 'p1', '2026-11-20')).toBe('delete');
   });
 });
 
@@ -65,9 +65,9 @@ describe('two-shift daily reports (bug fixed 26/11/2026)', () => {
     const shiftOf = (id: string) => shifts.find(s => s.id === id);
     const day3 = ds.flatMap(d => docketEntries(d, shiftOf(d.shift_id))).filter(e => e.person_id === 'n' && e.day === '2026-12-03');
     const own = shifts.filter(s => s.driver_id === 'n');
-    expect(planDay(day3, undefined, shiftOf, () => undefined, 'n', '2026-12-03', own)).toMatchObject({ docket_hours: 12, total_hours: 12.5 });   // 6.25 + 6.25
+    expect(planDay(day3, undefined, () => undefined, 'n', '2026-12-03', own)).toMatchObject({ docket_hours: 12, total_hours: 12.5 });   // 6.25 + 6.25
     const dayOp = ds.flatMap(d => docketEntries(d, shiftOf(d.shift_id))).filter(e => e.person_id === 'day' && e.day === '2026-12-03');
-    expect(planDay(dayOp, undefined, shiftOf, () => undefined, 'day', '2026-12-03', shifts.filter(s => s.driver_id === 'day'))).toMatchObject({ total_hours: 12.5 });
+    expect(planDay(dayOp, undefined, () => undefined, 'day', '2026-12-03', shifts.filter(s => s.driver_id === 'day'))).toMatchObject({ total_hours: 12.5 });
   });
 });
 
@@ -101,11 +101,11 @@ describe('shifts over 24 hours', () => {
     ];
     const shiftOf = (id: string) => shifts.find(s => s.id === id);
     const fri = ds.flatMap(d => docketEntries(d, shiftOf(d.shift_id))).filter(e => e.day === '2026-11-27');
-    const plan = planDay(fri, undefined, shiftOf, () => undefined, 'p1', '2026-11-27', shifts) as Row;
+    const plan = planDay(fri, undefined, () => undefined, 'p1', '2026-11-27', shifts) as Row;
     expect(plan).toMatchObject({ docket_hours: 12, total_hours: 13, travel_hours: 1, over_24h: false });   // 6 + 6 docket, 6.5 + 6.5 shift
     // Saturday has only the tail of Friday night
     const sat = ds.flatMap(d => docketEntries(d, shiftOf(d.shift_id))).filter(e => e.day === '2026-11-28');
-    expect(planDay(sat, undefined, shiftOf, () => undefined, 'p1', '2026-11-28', shifts)).toMatchObject({ docket_hours: 6, total_hours: 6.5 });
+    expect(planDay(sat, undefined, () => undefined, 'p1', '2026-11-28', shifts)).toMatchObject({ docket_hours: 6, total_hours: 6.5 });
   });
   it('ticking over 24 hours splits even a shorter shift', () => {
     const es = docketEntries({ status: 'closed', over_24h: true, start_at: '2026-11-22T20:00:00Z', end_at: '2026-11-23T16:00:00Z', assigned_person_ids: ['p1'] });

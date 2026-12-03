@@ -26,6 +26,35 @@ test('driver can start, save and exit, resume and close a docket', async ({ page
   await expect(page.locator('td:has-text("closed")')).toBeVisible();
 });
 
+test('"Use this prestart" saves the Gearbox reference on the shift', async ({ page }) => {
+  await page.goto('?demo=1#/login');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('?demo=1#/login');
+  await page.fill('#login-target', '0400 000 001');
+  await page.click('text=Send code');
+  await page.fill('#login-code', '123456');
+  await page.click('button:has-text("Sign in")');
+  await page.click('button:has-text("Alex Driver")');
+  await page.click("text=Yes, that's me");
+  await page.click('text=Start a shift');
+  await page.fill('input[placeholder="COHO-TRUCK-04"]', 'COHO-TRUCK-04');
+  await page.click('button:has-text("Find")');
+  await page.click('text=Next: prestart');
+  await expect(page.getByText('Prestart passed')).toBeVisible();
+  // a passed Gearbox prestart for truck 04 from an hour ago
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem('coho-poc-demo-db-v1')!);
+    const truck = db.trucks.find((t: any) => t.qr_value === 'COHO-TRUCK-04');
+    (db.prestart_records ??= []).push({ id: 'pr-e2e', truck_id: truck.id, result: 'passed', gearbox_ref: 'GB-E2E-1', done_at: new Date(Date.now() - 3.6e6).toISOString() });
+    localStorage.setItem('coho-poc-demo-db-v1', JSON.stringify(db));
+  });
+  await page.reload();
+  await page.click('text=Use this prestart');
+  await expect(page.locator('button.big').first()).toBeVisible();
+  const refs = await page.evaluate(() => JSON.parse(localStorage.getItem('coho-poc-demo-db-v1')!).shifts.map((s: any) => s.prestart_ref));
+  expect(refs).toContain('GB-E2E-1');
+});
+
 test('admin can add a login with a mobile and a role', async ({ page }) => {
   await page.goto('?demo=1#/login');
   await page.evaluate(() => localStorage.clear());

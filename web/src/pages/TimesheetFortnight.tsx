@@ -25,7 +25,6 @@ export default function TimesheetFortnight() {
   const view: PeriodView = params.get('view') === 'week' || params.get('view') === 'fortnight' ? params.get('view') as PeriodView : ps.view;
   const start = periodStart(params.get('start') || todayIso(), ps, view);
   const days = useMemo(() => periodDays(start, view), [start, view]);
-  const word = view === 'week' ? 'week' : 'fortnight';
   const [lines, setLines] = useState<Record<string, Row>>({});
   const [changed, setChanged] = useState<Set<string>>(new Set());
   const [sub, setSub] = useState<Row>({});
@@ -100,7 +99,7 @@ export default function TimesheetFortnight() {
     saveAll({ status: 'submitted', signed_at: sub.signed_at ?? nowIso() }, { status: 'submitted' }, 'Timesheet sent to your supervisor');
   };
   const approve = () => saveAll({ status: 'approved', approver_name: sub.approver_name || session?.email || null },
-    { status: 'approved', approved_by: session?.userId ?? null, approved_at: nowIso(), supervisor_comment: sub.approver_comment ?? null }, `${word === 'week' ? 'Week' : 'Fortnight'} approved and locked`);
+    { status: 'approved', approved_by: session?.userId ?? null, approved_at: nowIso(), supervisor_comment: sub.approver_comment ?? null }, `${view === 'week' ? 'Week' : 'Fortnight'} approved and locked`);
   const giveBack = () => {
     if (!sub.approver_comment) { toast.show('Add a comment saying what needs fixing', 'err'); return; }
     saveAll({ status: 'returned' }, { status: 'queried', supervisor_comment: sub.approver_comment }, 'Sent back to the driver');
@@ -126,10 +125,10 @@ export default function TimesheetFortnight() {
             <button className={view === 'week' ? 'on' : ''} aria-pressed={view === 'week'} onClick={() => nav2({ view: 'week', start: periodStart(start, ps, 'week') })}>Week</button>
             <button className={view === 'fortnight' ? 'on' : ''} aria-pressed={view === 'fortnight'} onClick={() => nav2({ view: 'fortnight', start: periodStart(start, ps, 'fortnight') })}>Fortnight</button>
           </div></div>
-        <div className="field"><span className="field-label">{word === 'week' ? 'Week' : 'Pay fortnight'}</span>
-          <div className="row"><button className="small" onClick={() => go(-1)} aria-label={`Previous ${word}`}>Previous</button>
+        <div className="field"><span className="field-label">{view === 'week' ? 'Week' : 'Pay fortnight'}</span>
+          <div className="row"><button className="small" onClick={() => go(-1)} aria-label={`Previous ${view}`}>Previous</button>
             <b className="period-label">{weekday(start).slice(0, 3)} {start} to {weekday(periodEnd(start, view)).slice(0, 3)} {periodEnd(start, view)}</b>
-            <button className="small" onClick={() => go(1)} aria-label={`Next ${word}`}>Next</button></div></div>
+            <button className="small" onClick={() => go(1)} aria-label={`Next ${view}`}>Next</button></div></div>
       </div>
       {!personId ? <p className="muted">Pick a driver to see their timesheet.</p> : <>
         {status === 'returned' && sub.approver_comment && <div className="note" role="status"><b>Returned:</b> {sub.approver_comment}</div>}
@@ -162,7 +161,7 @@ export default function TimesheetFortnight() {
           <EditOnly>
             {!sheetLocked && <button className="primary" disabled={busy} onClick={() => saveAll({}, null, 'Saved')}>Save</button>}
             {!sheetLocked && (status === 'draft' || status === 'returned') && <button disabled={busy} onClick={submit}>Send to supervisor</button>}
-            {approver && status === 'submitted' && <><button className="primary" disabled={busy} onClick={approve}>Approve {word}</button>
+            {approver && status === 'submitted' && <><button className="primary" disabled={busy} onClick={approve}>Approve {view}</button>
               <button disabled={busy} onClick={giveBack}>Return with comment</button></>}
           </EditOnly>
           <button onClick={() => load(true)}>Reload</button>

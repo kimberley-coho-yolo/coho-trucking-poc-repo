@@ -79,7 +79,8 @@ function Totals({ lines, customers, trucks, people }: { lines: ReturnType<typeof
   const departments = [...new Set(lines.map(l => l.department).filter(Boolean))].sort();
   const forms = [...new Set(lines.map(l => l.form))].sort();
   const set = (k: keyof DocketFilter) => (e: { target: { value: string } }) => { setF({ ...f, [k]: e.target.value || undefined }); setOpen(null); };
-  const totalOut = groups.map(g => ({ [by === 'asset' ? 'Asset' : by === 'driver' ? 'User' : by === 'status' ? 'Status' : 'Customer']: g.label, Dockets: g.dockets, Hours: g.hours,
+  const groupLabel = by === 'asset' ? 'Asset' : by === 'driver' ? 'User' : by === 'status' ? 'Status' : 'Customer';
+  const totalOut = groups.map(g => ({ [groupLabel]: g.label, Dockets: g.dockets, Hours: g.hours,
     'Standby hours': g.standby, Loads: g.loads, Litres: g.volume_l, ...Object.fromEntries(STAGE_ORDER.map(s => [STAGE_LABEL[s], g.stages[s] ?? 0])) }));
   const lineOut = shown.map(l => ({ 'Docket No.': l.docket_no, Date: l.date, Form: l.form, Department: l.department, Customer: l.customer, Rig: l.rig, Asset: l.asset,
     User: l.driver, 'Crew phone': l.crew_phone, Status: l.status, Hours: l.hours, 'Standby hours': l.standby, Loads: l.loads, Litres: l.volume_l }));
@@ -110,7 +111,7 @@ function Totals({ lines, customers, trucks, people }: { lines: ReturnType<typeof
       <span className="row"><button className="small" onClick={() => downloadRows(totalOut, 'docket-totals-' + by, 'xlsx')}>Download totals</button>
         <button className="small" onClick={() => downloadRows(lineOut, 'docket-lines', 'xlsx')}>Download dockets</button></span></div>
     <div className="table-wrap"><table className="accounts-totals">
-      <thead><tr><th>{by === 'asset' ? 'Asset' : by === 'driver' ? 'User' : by === 'status' ? 'Status' : 'Customer'}</th><th>Dockets</th><th>Hours</th><th>Standby</th><th>Loads</th><th>Litres</th><th>Where they are up to</th></tr></thead>
+      <thead><tr><th>{groupLabel}</th><th>Dockets</th><th>Hours</th><th>Standby</th><th>Loads</th><th>Litres</th><th>Where they are up to</th></tr></thead>
       <tbody>{groups.map(g => <tr key={g.key} className={open === g.key ? 'on' : ''}>
         <td><button className="link" onClick={() => setOpen(open === g.key ? null : g.key)}>{g.label}</button></td>
         <td>{g.dockets}</td><td>{g.hours}</td><td>{g.standby || ''}</td><td>{g.loads}</td><td>{g.volume_l.toLocaleString('en-AU')}</td>

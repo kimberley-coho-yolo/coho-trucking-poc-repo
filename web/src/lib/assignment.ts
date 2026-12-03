@@ -1,7 +1,8 @@
 // Where a docket is in its journey: not assigned -> assigned -> in progress -> completed (to review) -> reviewed,
 // or returned to the driver. Used by the roster, the home page status board and the driver's jobs for today.
 import type { Row } from './backend';
-import { qldDate } from './timesheetSync';
+import { docketDay } from './timesheetSync';
+import { addDays } from './forms';
 
 export type DocketStage = 'unassigned' | 'assigned' | 'in_progress' | 'to_review' | 'returned' | 'reviewed' | 'completed';
 export const STAGE_LABEL: Record<DocketStage, string> = {
@@ -19,15 +20,14 @@ export function stageOf(d: Row): DocketStage {
   if (d.status === 'open' || d.start_at || d.shift_id) return 'in_progress';
   return assigned ? 'assigned' : 'unassigned';
 }
-/** The day a docket belongs to on the roster. */
-export const docketDay = (d: Row): string | null => d.work_date ?? qldDate(d.start_at) ?? null;
+export { docketDay };
 
 /**
  * A driver's jobs: dockets assigned to their phone or to them, not finished, up to today (late ones included),
  * plus the next 7 days. A docket for a named driver on a shared phone only shows for that driver.
  */
 export function jobsFor(dockets: Row[], personId: string | null | undefined, today: string, ahead = 7) {
-  const limit = new Date(Date.parse(today + 'T00:00:00Z') + ahead * 86_400_000).toISOString().slice(0, 10);
+  const limit = addDays(today, ahead);
   const mine = dockets.filter(d => {
     const people: string[] = d.assigned_person_ids ?? [];
     const assigned = !!d.assigned_phone_id || people.length > 0;

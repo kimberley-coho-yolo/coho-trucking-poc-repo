@@ -275,7 +275,7 @@ export class OfflineBackend implements Backend {
         queuedAt: new Date().toISOString(), attempts: 0, status: 'queued' });
     }
     this.persist(true); this.notify();
-    if (local) this.emit(table, local); else this.emit(table, null);
+    this.emit(table, local ?? null);
     return local;
   }
   async save(table: TableName, row: Row) {

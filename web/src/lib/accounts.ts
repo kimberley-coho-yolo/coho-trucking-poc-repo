@@ -5,11 +5,12 @@ import { docketEntries, docketDay } from './timesheetSync';
 import { stageOf, STAGE_LABEL, type DocketStage } from './assignment';
 import { formFor } from './docketForms';
 import { periodEnd, periodStart, submitBy, type PeriodSettings } from './forms';
+import { round2 as r2 } from './kmMatch';
+import { TABLES } from './schema';
 
 export interface Lookups { customers: Row[]; locations: Row[]; trucks: Row[]; people: Row[]; phones: Row[]; shifts: Row[] }
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const byId = (rows: Row[], id?: string | null) => (id ? rows.find(r => r.id === id) : undefined);
-export const truckName = (t?: Row) => (t ? [t.unit_no ? 'Unit ' + t.unit_no : null, t.rego].filter(Boolean).join(' ') : '');
+export const truckName = (t?: Row) => (t ? TABLES.trucks.display(t) : '');
 
 // ---------- overdue timesheets ----------
 export interface OverdueRow {

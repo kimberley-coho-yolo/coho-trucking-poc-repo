@@ -15,7 +15,9 @@ insert into public.work_phones(id, phone, label) values ('55555555-0000-0000-000
 select pg_temp.check(not public.can_sign_in(null, '0400 000 077'), 'crew phone with no login gets no code');
 select pg_temp.check(not (public.sms_hook_check('61400000077', 'test') ->> 'allowed')::boolean, 'text gate refuses a crew phone with no login');
 select pg_temp.check((select reason from public.sms_log where phone = '61400000077' order by created_at desc limit 1) = 'number not registered', 'refusal is logged');
-select pg_temp.check((public.sms_hook_check('61400000001', 'test') ->> 'allowed')::boolean, 'crew phone on an active login still gets a text');
+-- own number: 30_sms_hook.sql already used up the hourly limit for 61400000001
+insert into public.app_logins(label, phone, role, active) values ('Crew phone with a login', '0400 000 088', 'driver', true);
+select pg_temp.check((public.sms_hook_check('61400000088', 'test') ->> 'allowed')::boolean, 'crew phone on an active login still gets a text');
 
 -- C. crew phone numbers: everyone with access reads, only SYS.ADM writes
 set role authenticated;
@@ -51,3 +53,4 @@ select pg_temp.check(not has_table_privilege('authenticated', 'public.phone_assi
 
 delete from public.work_phones where id = '55555555-0000-0000-0000-0000000000f1';
 delete from public.app_logins where email = 'office.fin@example.com';
+delete from public.app_logins where phone = '0400 000 088';

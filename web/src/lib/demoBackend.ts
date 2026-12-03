@@ -5,6 +5,7 @@ import { problemKey } from './errorReport';
 import { clean, notSetUpMessage, uuid } from './backend';
 import type { TableName } from './schema';
 import { normPhone, samePhone } from './phone';
+import { round2 } from './kmMatch';
 import { cleanFullName, surname } from './newDrivers';
 import { demoSeed, demoSettings } from './demoSeed';
 import { daysCovered, docketEntries, docketPeopleDays, planDay } from './timesheetSync';
@@ -293,7 +294,7 @@ export class DemoBackend implements Backend {
     lines.splice(lines.indexOf(r), 1);
     const h = amend.total_hours;
     Object.assign(k, { clash_with: null, clash_from: null, updated_at: new Date().toISOString(),
-      ...(h != null ? { total_hours: h, travel_hours: Math.round(Math.max(h - (Number(k.docket_hours) || 0), 0) * 100) / 100, hours_edited: true } : {}),
+      ...(h != null ? { total_hours: h, travel_hours: round2(Math.max(h - (Number(k.docket_hours) || 0), 0)), hours_edited: true } : {}),
       ...(amend.work_diary_page ? { work_diary_page: amend.work_diary_page } : {}), ...(amend.comment ? { supervisor_comment: amend.comment } : {}) });
     this.audit('timesheet_lines', r.id, 'DELETE', r, null); this.audit('timesheet_lines', k.id, 'UPDATE', null, k);
     this.persist(); this.emit('timesheet_lines', k);
@@ -375,7 +376,7 @@ export class DemoBackend implements Backend {
     const existing = lines.filter(l => l.person_id === person && l.work_date === day && !l.clash_with).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)))[0];   // clash lines are left for the approver
     const dockets = this.t('dockets');
     const own = this.t('shifts').filter(x => x.driver_id === person);   // only shifts this person signed count towards their day
-    const plan = planDay(entries, existing, id => shiftOf(id), id => this.t('locations').find(l => l.id === id)?.name, person, day, own, id => dockets.some(d => d.shift_id === id));
+    const plan = planDay(entries, existing, id => this.t('locations').find(l => l.id === id)?.name, person, day, own, id => dockets.some(d => d.shift_id === id));
     if (plan === 'delete') { lines.splice(lines.indexOf(existing!), 1); this.emit('timesheet_lines', existing!); return; }
     if (!plan) return;
     const now = new Date().toISOString();

@@ -13,17 +13,10 @@ export function toLocalInput(iso?: string | null, dateOnly = false): string {
   const p = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-export function fromLocalInput(v: string): string | null { return v ? new Date(v).toISOString() : null; }
 export function fmt(iso?: string | null): string {
   if (!iso) return '';
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleString('en-AU', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-}
-/** 24-hour time only, e.g. 18:30. */
-export function fmtTime(iso?: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 /** Tidy typed times into 24-hour HH:MM: "630" -> "06:30", "18.5" -> null, "1830" -> "18:30", "7" -> "07:00". */
 export function normTime(v: string): string | null {

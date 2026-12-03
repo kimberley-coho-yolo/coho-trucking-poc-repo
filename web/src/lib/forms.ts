@@ -5,6 +5,7 @@
 // Fields are stored in form_submissions.data (JSON), photos and receipts in form_files.
 import type { Field } from './schema';
 import type { Row } from './backend';
+import { round2 } from './kmMatch';
 
 export const COMPANIES = [
   'Coho Resources Pty Ltd (ABN 67 159 604 529)',
@@ -97,7 +98,7 @@ export const FORM_LABELS: Record<string, string> = {
 export const simpleForm = (code?: string | null) => SIMPLE_FORMS.find(f => f.code === code);
 
 export function linesTotal(lines: Row[] | undefined, field: string): number {
-  return Math.round((lines ?? []).reduce((s, l) => s + (Number(l[field]) || 0), 0) * 100) / 100;
+  return round2((lines ?? []).reduce((s, l) => s + (Number(l[field]) || 0), 0));
 }
 
 // ---------- timesheet periods ----------
@@ -131,9 +132,6 @@ export const periodEnd = (start: string, view: PeriodView = 'fortnight') => addD
 export const DUE_TIME = '19:00';
 /** Due by 19:00 on the second day of the next period (Tuesday 7pm for a Monday week), to be paid in this cycle. */
 export const submitBy = (start: string, view: PeriodView = 'fortnight') => addDays(start, periodLength(view) + 1) + ' ' + DUE_TIME;
-// kept for older links
-export const fortnightStart = (dateIso: string) => periodStart(dateIso, DEFAULT_PERIOD, 'fortnight');
-export const fortnightDays = (start: string) => periodDays(start, 'fortnight');
 
 export const SHIFT_BANDS = ['00:00 to 12:00', '12:00 to 24:00', '06:00 to 18:00', '18:00 to 06:00'];
 export const WET = ['8 hr wet (yard)', '6 hr wet (home)'];
@@ -147,8 +145,7 @@ export function fortnightTotals(lines: Row[]): FortnightTotals {
     if (l.with_dog) truckAndDogHours += h; else truckHours += h;
     if (l.on_shift && !l.rr) infieldDays += 1;
   }
-  const r = (n: number) => Math.round(n * 100) / 100;
-  return { truckHours: r(truckHours), truckAndDogHours: r(truckAndDogHours), infieldDays, totalHours: r(truckHours + truckAndDogHours) };
+  return { truckHours: round2(truckHours), truckAndDogHours: round2(truckAndDogHours), infieldDays, totalHours: round2(truckHours + truckAndDogHours) };
 }
 
 // ---------- photos and receipts: shrink before saving so forms stay quick on a phone signal ----------

@@ -2,6 +2,7 @@
 // The database (supabase/migrations/*_pending_drivers.sql) applies the same rules when approving or pairing.
 import type { Row } from './backend';
 import { periodStart, periodEnd, type PeriodSettings } from './forms';
+import { qldDate } from './timesheetSync';
 
 /** The last word of a name, ignoring a nickname in brackets: "Simon Ennor (Tank)" -> "ennor". */
 export function surname(name?: string | null): string {
@@ -20,7 +21,6 @@ export function matchesFor(pending: Row, people: Row[]): Row[] {
   return people.filter(p => p.id !== pending.id && !p.pending && p.active !== false && surname(p.full_name) === s)
     .sort((a, b) => String(a.full_name).localeCompare(String(b.full_name)));
 }
-export const isPending = (people: Row[], id?: string | null) => !!id && !!people.find(p => p.id === id)?.pending;
 /** Pending people on a docket (assigned or named as an operator on a two-shift report). */
 export function pendingOnDocket(d: Row, people: Row[]): Row[] {
   const x = d.extras ?? {};
@@ -37,12 +37,11 @@ export interface NewDriverRow {
   outcome: Outcome; outcome_label: string; paired_to: string; checked_by: string; checked_at: string | null;
 }
 export interface NewDriverWeek { week_start: string; week_end: string; added: number; approved: number; paired: number; waiting: number; rows: NewDriverRow[] }
-const local = (iso: string) => { const t = new Date(new Date(iso).getTime() + 10 * 3.6e6); return t.toISOString().slice(0, 10); };   // Queensland date
 
 /** Every name added on a crew phone, grouped by the week it was added (weeks start on the day set in Settings). */
 export function newDriverReport(people: Row[], phones: Row[], ps: PeriodSettings): NewDriverWeek[] {
   const rows: NewDriverRow[] = people.filter(p => p.added_at).map(p => {
-    const ws = periodStart(local(p.added_at), ps, 'week');
+    const ws = periodStart(qldDate(p.added_at)!, ps, 'week');
     const outcome: Outcome = p.pending ? 'waiting' : p.review_outcome === 'paired' ? 'paired' : 'approved';
     const to = people.find(x => x.id === p.paired_to)?.full_name ?? '';
     return {

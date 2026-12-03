@@ -86,7 +86,7 @@ export default function Roster() {
   const done = (d: Row) => ['to_review', 'completed', 'reviewed'].includes(stageOf(d));
   const picked = inWeek.filter(d => (which === 'all' || (which === 'completed') === done(d)) && (!q.trim() || hit(d)))
     .sort((a, b) => String(docketDay(a)).localeCompare(String(docketDay(b))) || Number(a.docket_no ?? 0) - Number(b.docket_no ?? 0));
-  const scope = `${which === 'all' ? 'all' : which}-${days[0]}`;
+  const scope = `${which}-${days[0]}`;
   const toExcel = async () => {
     const loads = await backend().list('loads');
     downloadRows(picked.map(d => ({

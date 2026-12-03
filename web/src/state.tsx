@@ -24,6 +24,3 @@ export function useAccess() {
   };
 }
 
-// Kept for older code paths: "staff" = can see all crews' work, "office" = can edit people lists.
-export const isStaff = (p: Perms) => canRead(p, 'all_work');
-export const isOffice = (p: Perms) => canEdit(p, 'people');

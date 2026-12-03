@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addDays, DEFAULT_PERIOD, fortnightStart, fortnightTotals, linesTotal, periodDays, periodEnd, periodStart, SIMPLE_FORMS, submitBy, timesheetReminders, weekday } from './forms';
+import { addDays, DEFAULT_PERIOD, fortnightTotals, linesTotal, periodDays, periodEnd, periodStart, SIMPLE_FORMS, submitBy, timesheetReminders, weekday } from './forms';
 import { DemoBackend } from './demoBackend';
 
 describe('timesheet periods (weeks start on Monday by default)', () => {
   it('fortnights run Monday to Sunday from the cycle anchor: 9-22 Nov 2026, then 23 Nov-6 Dec', () => {
-    expect(fortnightStart('2026-11-09')).toBe('2026-11-09');
-    expect(fortnightStart('2026-11-22')).toBe('2026-11-09');
+    expect(periodStart('2026-11-09')).toBe('2026-11-09');
+    expect(periodStart('2026-11-22')).toBe('2026-11-09');
     expect(periodEnd('2026-11-09', 'fortnight')).toBe('2026-11-22');
-    expect(fortnightStart('2026-11-23')).toBe('2026-11-23');
-    expect(fortnightStart('2026-12-06')).toBe('2026-11-23');
+    expect(periodStart('2026-11-23')).toBe('2026-11-23');
+    expect(periodStart('2026-12-06')).toBe('2026-11-23');
     expect(periodEnd('2026-11-23', 'fortnight')).toBe('2026-12-06');
-    expect(fortnightStart('2026-11-08')).toBe('2026-10-26');
-    expect(weekday(fortnightStart('2027-03-03'))).toBe('Monday');
+    expect(periodStart('2026-11-08')).toBe('2026-10-26');
+    expect(weekday(periodStart('2027-03-03'))).toBe('Monday');
   });
   it('a week runs from the start day; changing it to Thursday moves every period', () => {
     expect(periodStart('2026-11-25', DEFAULT_PERIOD, 'week')).toBe('2026-11-23');
