@@ -2,6 +2,7 @@ erDiagram
   people ||--o{ phone_assignments : "uses"
   work_phones ||--o{ phone_assignments : "shared by"
   people ||--o{ app_logins : "optional link"
+  app_logins ||--o{ client_errors : "browser errors"
   customers ||--o{ locations : "has"
   customers ||--o{ jobs : "for"
   locations ||--o{ jobs : "at"
