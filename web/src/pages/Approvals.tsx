@@ -5,11 +5,14 @@ import { matchesFor } from '../lib/newDrivers';
 import { downloadRows } from '../lib/importExport';
 import { bulkApprovable, groupByDriver, inRange, NORMAL_SHIFT_HOURS, overNormal, rangeFor, type DriverGroup, type RangeKind } from '../lib/approvals';
 import { usePeriodSettings } from '../lib/appSettings';
-import type { PeriodView } from '../lib/forms';
-import { useApp } from '../state';
+import { periodStart, type PeriodView } from '../lib/forms';
+import { activeCutoff, beforeCutoff, brisbaneLabel, lockAt } from '../lib/cutoff';
+import { useAccess, useApp } from '../state';
 
 export default function Approvals() {
-  const { session } = useApp();
+  const { session, role } = useApp();
+  const can = useAccess();
+  const cutoffs = useRows('timesheet_cutoffs');
   const toast = useToast();
   const [peopleTick, setPeopleTick] = useState(0);
   const people = useRows('people', [peopleTick]);
@@ -46,7 +49,27 @@ export default function Approvals() {
     if (decision === 'approved' && overNormal(r) && !window.confirm(`${refLabel('people', people, r.person_id)} recorded ${r.total_hours} hours on ${r.work_date}, more than ${NORMAL_SHIFT_HOURS} hours. Confirm these hours and approve?`)) return;
     try {
       await backend().save('timesheet_lines', approveBody(r, decision));
-      toast.show(decision === 'approved' ? 'Approved and locked' : 'Sent back to the driver'); load();
+      toast.show(decision === 'approved' ? approvedMsg(r) : 'Sent back to the driver'); load();
+    } catch (e) { toast.show(errText(e), 'err'); }
+  };
+  // Timesheet cut-off: before it, approved lines can be reopened; from it, they are locked for good (SYS.ADM can always change them).
+  const cutoff = activeCutoff(cutoffs);
+  const approvedMsg = (r: Row) => {
+    const at = lockAt(r.work_date, cutoff, ps);
+    return at && beforeCutoff(r.work_date, cutoff, ps) ? `Approved. It locks for good at the cut-off, ${brisbaneLabel(at)}` : 'Approved and locked';
+  };
+  // Reopen on this screen: Accounts (finance, "Timesheet cut-off" edit) before the cut-off, and SYS.ADM at any time.
+  const canReopen = (r: Row) => r.status === 'approved' && (role === 'admin' || (can.edit('timesheet_cutoff') && can.edit('approvals') && beforeCutoff(r.work_date, cutoff, ps)));
+  const reopen = async (r: Row) => {
+    const name = refLabel('people', people, r.person_id);
+    if (!window.confirm(`Reopen ${name}'s approved day ${r.work_date}? It goes back to waiting for approval so it can be fixed and approved again.`)) return;
+    try {
+      await backend().save('timesheet_lines', { id: r.id, status: 'submitted', approved_by: null, approved_at: null });
+      // the driver timesheet (week or fortnight) holding this day goes back to submitted too, so it can be fixed
+      const starts = [periodStart(r.work_date, ps, 'fortnight'), periodStart(r.work_date, ps, 'week')];
+      const sheets = r.person_id ? await backend().list('form_submissions', { form_type: 'driver_timesheet', person_id: r.person_id }) : [];
+      for (const s of sheets) if (s.status === 'approved' && starts.includes(s.period_start)) await backend().save('form_submissions', { ...s, status: 'submitted' });
+      toast.show(`Reopened ${name}'s day ${r.work_date}`); load();
     } catch (e) { toast.show(errText(e), 'err'); }
   };
   // Approve every line waiting for ONE driver. Lines from other drivers are never included.
@@ -122,7 +145,7 @@ export default function Approvals() {
       <li>Check the hours against the dockets. Tap <b>Approve</b> on one line, or <b>Approve all for</b> a driver to approve every line of theirs that is waiting. It only ever approves that one driver's lines.</li>
       <li>Times are decimal hours (0.5 = 30 minutes). <b>Travel time</b> is hours driving outside any customer docket; <b>Travel distance</b> is the km for that travel from km matching (blank until GPS trips are uploaded and matched).</li>
       <li>To send a line back, type a comment and tap <b>Query</b>. Queried lines are left out of "Approve all".</li>
-      <li>Approved lines are locked and can only be changed by an admin. Every change is logged.</li>
+      <li>Approved lines are locked. If a <b>timesheet cut-off</b> is set (Admin &gt; Payroll), Accounts can tap <b>Reopen</b> on an approved day here, and supervisors can reopen it from the driver's timesheet, until the cut-off after its pay fortnight. After the cut-off only a system admin (SYS.ADM) can change it. Every change is logged.</li>
       <li><b>New drivers to check</b> (top of the screen): names added on a crew phone. Once they send their timesheet, <b>pair their hours</b> to an existing driver with the same surname, or <b>approve</b> them as a new driver. Until then their days cannot be approved.</li>
       <li><b>Timesheet clashes</b>: when paired hours land on a day the driver already had, both lines are kept. Pick the one to keep, amend the hours, diary page or comment if needed, and tap <b>Keep this line</b>.</li>
       <li>Days recorded at more than {NORMAL_SHIFT_HOURS} hours are kept as recorded and marked <b>Over {NORMAL_SHIFT_HOURS} h</b>. Approving one asks you to confirm the hours.</li>
@@ -205,7 +228,8 @@ export default function Approvals() {
               <td>{r.standby_hours}</td><td>{r.rr ? 'Yes' : ''}</td><td>{r.wet_hours}</td><td>{r.work_diary_page}</td>
               <td><input disabled={readOnly || r.status === 'approved'} value={comments[r.id] ?? r.supervisor_comment ?? ''} onChange={e => setComments({ ...comments, [r.id]: e.target.value })} /></td>
               <td className="row">{r.status !== 'approved' && <EditOnly><button className="small primary" disabled={busy !== null || !!pend || inClash(r)} title={pend ? 'Check the new driver first (top of this screen)' : inClash(r) ? 'Resolve the clash first (top of this screen)' : undefined} onClick={() => decide(r, 'approved')}>Approve</button>
-                <button className="small" disabled={busy !== null} onClick={() => decide(r, 'queried')}>Query</button></EditOnly>}</td>
+                <button className="small" disabled={busy !== null} onClick={() => decide(r, 'queried')}>Query</button></EditOnly>}
+                {canReopen(r) && <EditOnly><button className="small" disabled={busy !== null} onClick={() => reopen(r)}>Reopen</button></EditOnly>}</td>
             </tr>)}</tbody>
           </table></div>
         </details>;

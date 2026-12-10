@@ -5,6 +5,7 @@ import { addDays, DAY_NAMES, fortnightTotals, periodDays, periodEnd, periodLengt
 import { usePeriodSettings } from '../lib/appSettings';
 import { EditOnly, errText, fmt, nowIso, Page, ReadOnlyArea, SignaturePad, todayIso, useReadOnly, useRows, useToast } from '../components/ui';
 import { NORMAL_SHIFT_HOURS } from '../lib/approvals';
+import { activeCutoff, beforeCutoff, brisbaneLabel, lockAt } from '../lib/cutoff';
 import { useAccess, useApp } from '../state';
 
 type DayKind = 'On shift' | 'R&R' | 'Not working';
@@ -19,7 +20,7 @@ export default function TimesheetFortnight() {
   const { person, session } = useApp();
   const approver = can.edit('approvals');
   const [params, setParams] = useSearchParams();
-  const people = useRows('people'); const trucks = useRows('trucks');
+  const people = useRows('people'); const trucks = useRows('trucks'); const cutoffs = useRows('timesheet_cutoffs');
   const personId = params.get('person') || person?.id || '';
   const ps = usePeriodSettings();
   const view: PeriodView = params.get('view') === 'week' || params.get('view') === 'fortnight' ? params.get('view') as PeriodView : ps.view;
@@ -71,6 +72,11 @@ export default function TimesheetFortnight() {
   const sheetLocked = status === 'approved' || (status === 'submitted' && !approver);
   const list = days.map(d => lines[d]).filter(Boolean) as Row[];
   const totals = fortnightTotals(list);
+  // timesheet cut-off: until it, a supervisor can reopen approved days (same rule as the database)
+  const cutoff = activeCutoff(cutoffs);
+  const lockIso = lockAt(start, cutoff, ps);
+  const anyApproved = status === 'approved' || list.some(l => l.status === 'approved');
+  const canReopen = approver && anyApproved && beforeCutoff(start, cutoff, ps);
   const setDay = (d: string, patch: Row) => {
     if (loading) return;   // nothing typed while the period is still loading
     setLines({ ...lines, [d]: { person_id: personId, work_date: d, status: 'draft', ...(lines[d] ?? {}), ...patch } });
@@ -99,7 +105,18 @@ export default function TimesheetFortnight() {
     saveAll({ status: 'submitted', signed_at: sub.signed_at ?? nowIso() }, { status: 'submitted' }, 'Timesheet sent to your supervisor');
   };
   const approve = () => saveAll({ status: 'approved', approver_name: sub.approver_name || session?.email || null },
-    { status: 'approved', approved_by: session?.userId ?? null, approved_at: nowIso(), supervisor_comment: sub.approver_comment ?? null }, `${view === 'week' ? 'Week' : 'Fortnight'} approved and locked`);
+    { status: 'approved', approved_by: session?.userId ?? null, approved_at: nowIso(), supervisor_comment: sub.approver_comment ?? null },
+    `${view === 'week' ? 'Week' : 'Fortnight'} approved` + (lockIso && beforeCutoff(start, cutoff, ps) ? `. It locks for good at the cut-off, ${brisbaneLabel(lockIso)}` : ' and locked'));
+  const reopen = async () => {
+    if (!window.confirm('Reopen this timesheet? Its approved days go back to submitted so they can be fixed and approved again.')) return;
+    setBusy(true);
+    try {
+      for (const l of list) if (l.id && l.status === 'approved') await backend().save('timesheet_lines', { ...l, status: 'submitted', approved_by: null, approved_at: null });
+      if (sub.id && status === 'approved') await backend().save('form_submissions', { ...sub, status: 'submitted' });
+      toast.show('Reopened. Fix it, then approve it again before the cut-off.'); await load(true);
+    } catch (e) { toast.show(errText(e), 'err'); }
+    finally { setBusy(false); }
+  };
   const giveBack = () => {
     if (!sub.approver_comment) { toast.show('Add a comment saying what needs fixing', 'err'); return; }
     saveAll({ status: 'returned' }, { status: 'queried', supervisor_comment: sub.approver_comment }, 'Sent back to the driver');
@@ -132,6 +149,9 @@ export default function TimesheetFortnight() {
       </div>
       {!personId ? <p className="muted">Pick a driver to see their timesheet.</p> : <>
         {status === 'returned' && sub.approver_comment && <div className="note" role="status"><b>Returned:</b> {sub.approver_comment}</div>}
+        {anyApproved && lockIso && <p className="note" role="status">{beforeCutoff(start, cutoff, ps)
+          ? <>Approved days can be reopened by a supervisor until the cut-off: <b>{brisbaneLabel(lockIso)}</b>. After that they are locked for good.</>
+          : <>Approved days are locked for good (cut-off was {brisbaneLabel(lockIso)}).</>}</p>}
         {!!changed.size && <p className="unsaved" role="status">Unsaved changes on {changed.size} day{changed.size > 1 ? 's' : ''}</p>}
         <ReadOnlyArea on={sheetLocked}>
           <DayTable days={days} lines={lines} trucks={trucks} setDay={setDay} setKind={setKind} />
@@ -163,6 +183,7 @@ export default function TimesheetFortnight() {
             {!sheetLocked && (status === 'draft' || status === 'returned') && <button disabled={busy} onClick={submit}>Send to supervisor</button>}
             {approver && status === 'submitted' && <><button className="primary" disabled={busy} onClick={approve}>Approve {view}</button>
               <button disabled={busy} onClick={giveBack}>Return with comment</button></>}
+            {canReopen && <button disabled={busy} onClick={reopen}>Reopen</button>}
           </EditOnly>
           <button onClick={() => load(true)}>Reload</button>
           <button onClick={() => nav('/forms')}>Back to forms</button>

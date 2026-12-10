@@ -26,6 +26,7 @@ export const FEATURES: Feature[] = [
   { code: 'docket_assign', label: 'Assign dockets and roster', grp: 'Supervision', description: 'Read only: see the roster and who has which docket. Edit: assign dockets to crew phones, reassign them or cancel the assignment (texts the phone).', max_level: 'edit', admin_only_edit: false, sort: 52 },
   { code: 'docket_review', label: 'Review completed dockets', grp: 'Supervision', description: 'Read only: see completed dockets waiting for review. Edit: mark them reviewed or return them to the driver. Only for the departments set on the login (none set = all).', max_level: 'edit', admin_only_edit: false, sort: 54 },
   { code: 'approvals', label: 'Timesheet approvals', grp: 'Supervision', description: 'Read only: see timesheets and checklists waiting. Edit: approve, authorise or return them.', max_level: 'edit', admin_only_edit: false, sort: 60 },
+  { code: 'timesheet_cutoff', label: 'Timesheet cut-off', grp: 'Supervision', description: 'Read only: see the cut-off. Edit: set the day and time (after each pay fortnight ends) when approved timesheets lock for good. Before it, supervisors can reopen approved timesheets.', max_level: 'edit', admin_only_edit: false, sort: 62 },
   { code: 'accounts_reports', label: 'Accounts reports', grp: 'Supervision', description: 'Overdue timesheets, docket totals per customer, asset, user and status, and timesheets compared with their dockets. Read only.', max_level: 'read', admin_only_edit: false, sort: 75 },
   { code: 'reports', label: 'Reports', grp: 'Supervision', description: 'Hours and km per customer, rig, truck and travel.', max_level: 'read', admin_only_edit: false, sort: 70 },
   { code: 'people', label: 'People, work phones and phone sharing', grp: 'Admin lists', description: 'Who can be picked as a driver, crew phones and who uses which phone.', max_level: 'edit', admin_only_edit: false, sort: 80 },
@@ -55,6 +56,7 @@ export const SYSTEM_ROLES = [
 export function defaultAccess(role: string, f: Feature): Access {
   if (role === 'admin') return 'edit';
   if (role === 'undetermined') return 'hidden';   // waiting for an admin to choose a role
+  if (f.code === 'timesheet_cutoff') return role === 'accounts' ? 'edit' : 'hidden';   // Accounts (finance) and SYS.ADM
   if (f.code === 'accounts_reports') return ['accounts', 'office', 'supervisor'].includes(role) ? 'read' : 'hidden';
   if (role === 'accounts') return defaultAccess('office', f);   // Accounts starts as a copy of Office
   if (['shifts', 'dockets', 'faults'].includes(f.code)) return 'edit';
@@ -101,7 +103,7 @@ export const TABLE_FEATURE: Partial<Record<TableName, string>> = {
   gps_trips: 'integration_data', prestart_records: 'integration_data', km_segments: 'integration_data',
   shifts: 'shifts', timesheet_lines: 'shifts', dockets: 'dockets', loads: 'dockets', signoffs: 'dockets', faults: 'faults',
   roles: 'settings', role_permissions: 'settings', features: 'settings',
-  form_submissions: 'forms', form_files: 'forms', app_settings: 'settings', sms_outbox: 'docket_assign',
+  form_submissions: 'forms', form_files: 'forms', app_settings: 'settings', sms_outbox: 'docket_assign', timesheet_cutoffs: 'timesheet_cutoff',
 };
 
 /** Tables that anyone with the table's function can read, but only whoever can edit this other function may change.
@@ -116,4 +118,4 @@ export function tableAccess(p: Perms, table: TableName): Access {
 }
 
 export const DATA_FEATURES = ['data_transfer', 'integration_data', 'query', 'integrations'];
-export const ADMIN_FEATURES = ['people', 'fleet', 'customers', 'planning', 'logins'];
+export const ADMIN_FEATURES = ['people', 'fleet', 'customers', 'planning', 'logins', 'timesheet_cutoff'];

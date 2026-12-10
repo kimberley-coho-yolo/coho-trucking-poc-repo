@@ -10,6 +10,8 @@ import { cleanFullName, surname } from './newDrivers';
 import { demoSeed, demoSettings } from './demoSeed';
 import { daysCovered, docketEntries, docketPeopleDays, planDay } from './timesheetSync';
 import { best, canEdit, canRead, effectiveAccess, FEATURES, TABLE_FEATURE, WRITE_FEATURE, type Perms } from './permissions';
+import { activeCutoff, beforeCutoff } from './cutoff';
+import { periodSettingsFrom } from './appSettings';
 
 const KEY = 'coho-poc-demo-db-v1';
 const SESSION_KEY = 'coho-poc-demo-session-v1';
@@ -328,7 +330,7 @@ export class DemoBackend implements Backend {
       || ((own || this.myPeople().includes(r.person_id)) && (canRead(p, 'shifts') || canRead(p, 'forms')));
     if (DRIVER_TABLES.includes(table)) return canRead(p, 'all_work') || ((own || this.assigned(table, r)) && canRead(p, f!));
     if (table === 'form_submissions') return this.formVisible(r);
-    if (table === 'app_settings') return true;
+    if (table === 'app_settings' || table === 'timesheet_cutoffs') return true;
     if (table === 'sms_outbox') return canRead(p, 'docket_assign') || canRead(p, 'audit');
     if (table === 'dockets' && (canRead(p, 'docket_assign') || canRead(p, 'docket_review'))) return true;
     if (table === 'form_files') { const s = this.t('form_submissions').find(x => x.id === r.submission_id); return !!s && this.formVisible(s); }
@@ -358,7 +360,7 @@ export class DemoBackend implements Backend {
     if (table === 'sms_outbox') return false;
     if (table === 'dockets' && existing && (canEdit(p, 'docket_assign') || canEdit(p, 'docket_review'))) return true;
     if (DRIVER_TABLES.includes(table)) {
-      if (table === 'timesheet_lines' && existing?.status === 'approved' && role !== 'admin') return false;
+      if (table === 'timesheet_lines' && existing?.status === 'approved' && role !== 'admin' && !this.canReopen(existing.work_date)) return false;
       const own = !existing || existing.created_by === this.session?.userId || this.assigned(table, existing)
         || (table === 'timesheet_lines' && this.myPeople().includes(existing.person_id) && (canEdit(p, 'shifts') || canEdit(p, 'forms')));
       return best(p, 'all_work') === 'edit' || (own && canEdit(p, f!)) || (table === 'timesheet_lines' && !!existing && canEdit(p, 'approvals'));
@@ -401,6 +403,10 @@ export class DemoBackend implements Backend {
     const p = this.perms();
     return canRead(p, 'approvals') || (canRead(p, 'all_work') && s.form_type !== 'expense_reimbursement') || (canRead(p, 'forms') && this.formMine(s));
   }
+  // same rule as public.before_timesheet_cutoff() and lock_approved(): supervisors can reopen approved timesheets until the cut-off
+  private canReopen(day: string): boolean {
+    return canEdit(this.perms(), 'approvals') && beforeCutoff(day, activeCutoff(this.t('timesheet_cutoffs')), periodSettingsFrom(this.t('app_settings')));
+  }
   // same rules as the form_guard trigger
   private formGuard(existing: Row | undefined, body: Row, saved: Row) {
     const p = this.perms();
@@ -409,7 +415,8 @@ export class DemoBackend implements Backend {
       saved.version = 1; saved.status ??= 'draft'; saved.data ??= {}; return;
     }
     if (body.version !== undefined && body.version !== (existing.version ?? 1)) throw Object.assign(new Error(STALE_FORM), { code: '40001' });
-    if (existing.status === 'approved' && this.role() !== 'admin') throw new Error('This form is approved and locked. Only a system admin (SYS.ADM) can change it.');
+    if (existing.status === 'approved' && this.role() !== 'admin' && !(existing.form_type === 'driver_timesheet' && this.canReopen(existing.period_start)))
+      throw new Error('This form is approved and locked. Only a system admin (SYS.ADM) can change it.');
     if (['approved', 'returned'].includes(saved.status) && saved.status !== existing.status && !canEdit(p, 'approvals')) throw new Error('Only someone with Timesheet approvals can approve or return a form.');
     if (saved.status === 'approved' && existing.status !== 'approved') { saved.approved_by = this.session?.userId; saved.approved_at = new Date().toISOString(); }
     saved.version = (existing.version ?? 1) + 1; saved.updated_by = this.session?.userId;
@@ -446,6 +453,7 @@ export class DemoBackend implements Backend {
     if (table === 'timesheet_lines' && saved.status === 'approved' && existing?.status !== 'approved' && (saved.clash_with || this.t('timesheet_lines').some(l => l.clash_with === saved.id)))
       throw new Error('This day has two timesheet lines (a new driver\'s hours were paired to this driver). Resolve the clash first.');
     if (table === 'form_submissions') this.formGuard(existing, body, saved);
+    if (table === 'timesheet_cutoffs' && saved.active) for (const c of list) if (c.id !== saved.id && c.active) c.active = false;   // only one active cut-off
     if (table === 'dockets') this.docketWorkflow(existing, saved);
     if (table === 'dockets') {
       if (existing) { saved.version = (existing.version ?? 1) + 1; saved.updated_by = this.session?.userId; }

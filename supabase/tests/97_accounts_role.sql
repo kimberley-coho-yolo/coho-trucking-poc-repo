@@ -11,7 +11,7 @@ select pg_temp.check((select is_system and rank = 25 from public.roles where cod
 select pg_temp.check(not exists (
   select 1 from public.role_permissions o
   join public.role_permissions a on a.feature = o.feature and a.role = 'accounts'
-  where o.role = 'office' and o.feature <> 'accounts_reports' and a.access <> o.access), 'Accounts has the same access as Office');
+  where o.role = 'office' and o.feature not in ('accounts_reports', 'timesheet_cutoff') and a.access <> o.access), 'Accounts has the same access as Office (plus its own reports and the timesheet cut-off)');
 select pg_temp.check((select array_agg(role order by role) from public.role_permissions where feature = 'accounts_reports' and access = 'read')
   = array['accounts', 'admin', 'office', 'supervisor'], 'Accounts reports go to Accounts, Office and Supervisor');
 select pg_temp.check(public.access_for('driver', 'accounts_reports') = 'hidden', 'drivers do not see the Accounts reports');

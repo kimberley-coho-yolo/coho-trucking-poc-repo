@@ -57,6 +57,65 @@ test('"Use this prestart" saves the Gearbox reference on the shift', async ({ pa
   expect(refs).toContain('GB-E2E-1');
 });
 
+// Timesheet cut-off (10 Dec 2026). Fixed fortnights: 2030-12-30 is always before its cut-off, 2026-11-09 always after it.
+test('Accounts sets the timesheet cut-off and reopens on Approvals; a supervisor reopens a fortnight only before it', async ({ page }) => {
+  await page.goto('?demo=1#/login');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('?demo=1#/login');
+  await page.click('text=Email');
+  await page.fill('#login-target', 'accounts@demo.local');
+  await page.click('text=Send code');
+  await page.fill('#login-code', '123456');
+  await page.click('button:has-text("Sign in")');
+  await page.click('nav >> text=Admin');
+  await page.click('a.card:has-text("Timesheet cut-off")');
+  await page.click('button:has-text("New")');
+  await page.fill('#f-label', 'Monday 9am');
+  await page.selectOption('#f-weekday', 'Monday');
+  await page.fill('#f-at_time', '09:00');
+  await page.click('.subform >> text=Save');
+  await expect(page.locator('td:has-text("Monday 9am")')).toBeVisible();
+
+  // two approved fortnights for Alex Driver
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem('coho-poc-demo-db-v1')!);
+    const P1 = '44444444-0000-0000-0000-000000000001';
+    for (const [start, d] of [['2030-12-30', '2030-12-31'], ['2026-11-09', '2026-11-10'], ['2031-01-13', '2031-01-14']]) {
+      (db.timesheet_lines ??= []).push({ id: 'tl-e2e-' + start, person_id: P1, work_date: d, status: 'approved', on_shift: true, total_hours: 12 });
+      (db.form_submissions ??= []).push({ id: 'fs-e2e-' + start, form_type: 'driver_timesheet', person_id: P1, period_start: start, status: 'approved', version: 2, data: {} });
+    }
+    localStorage.setItem('coho-poc-demo-db-v1', JSON.stringify(db));
+  });
+  await page.reload();   // the demo keeps its data in memory: reload so it reads the lines added above
+
+  // Accounts (finance) reopens an approved day on Approvals before the cut-off; past the cut-off there is no Reopen
+  page.on('dialog', d => d.accept());
+  await page.click('nav >> text=Approvals');
+  await page.selectOption('select:has(option[value="approved"])', 'approved');
+  await expect(page.locator('tr:has-text("2026-11-10")')).toBeVisible();
+  await expect(page.locator('tr:has-text("2026-11-10") button:has-text("Reopen")')).toHaveCount(0);
+  await page.click('tr:has-text("2031-01-14") button:has-text("Reopen")');
+  await expect(page.locator('.toast')).toContainText('Reopened');
+  await expect(page.locator('tr:has-text("2031-01-14")')).toHaveCount(0);   // no longer in the Approved list
+  await page.click('nav >> text=Sign out');
+  await page.click('text=Email');
+  await page.fill('#login-target', 'supervisor@demo.local');
+  await page.click('text=Send code');
+  await page.fill('#login-code', '123456');
+  await page.click('button:has-text("Sign in")');
+
+  await page.goto('?demo=1#/forms/timesheet?person=44444444-0000-0000-0000-000000000001&start=2030-12-30&view=fortnight');
+  await expect(page.locator('.note')).toContainText('can be reopened by a supervisor until the cut-off');
+  await page.click('.savebar >> button:has-text("Reopen")');
+  await expect(page.locator('.toast')).toContainText('Reopened');
+  await expect(page.locator('.pill.submitted').first()).toBeVisible();
+  await expect(page.locator('button:has-text("Approve fortnight")')).toBeVisible();
+
+  await page.goto('?demo=1#/forms/timesheet?person=44444444-0000-0000-0000-000000000001&start=2026-11-09&view=fortnight');
+  await expect(page.locator('.note')).toContainText('locked for good');
+  await expect(page.locator('.savebar >> button:has-text("Reopen")')).toHaveCount(0);
+});
+
 test('admin can add a login with a mobile and a role', async ({ page }) => {
   await page.goto('?demo=1#/login');
   await page.evaluate(() => localStorage.clear());

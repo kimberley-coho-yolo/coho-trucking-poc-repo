@@ -21,12 +21,12 @@ export type TableName =
   | 'customers' | 'locations' | 'jobs' | 'allocations' | 'shifts' | 'dockets' | 'loads'
   | 'signoffs' | 'faults' | 'timesheet_lines' | 'gps_trips' | 'prestart_records'
   | 'km_segments' | 'import_batches' | 'integrations' | 'audit_log' | 'roles' | 'features' | 'role_permissions'
-  | 'form_submissions' | 'form_files' | 'app_settings' | 'sms_outbox';
+  | 'form_submissions' | 'form_files' | 'app_settings' | 'sms_outbox' | 'timesheet_cutoffs';
 
 export interface TableDef {
   name: TableName;
   label: string;
-  group: 'Access' | 'Reference' | 'Planning' | 'Driver work' | 'Integration stand-ins' | 'System' | 'Settings';
+  group: 'Access' | 'Reference' | 'Planning' | 'Payroll' | 'Driver work' | 'Integration stand-ins' | 'System' | 'Settings';
   display: (r: Record<string, any>) => string;   // how a row shows in drop-downs
   fields: Field[];
   importable?: boolean;
@@ -394,6 +394,16 @@ export const TABLES: Record<TableName, TableDef> = {
     name: 'app_settings', label: 'App settings', group: 'Settings',
     display: r => r.id,
     fields: [{ name: 'id', label: 'Setting', type: 'text' }, { name: 'description', label: 'What it does', type: 'text' }],
+  },
+  timesheet_cutoffs: {
+    name: 'timesheet_cutoffs', label: 'Timesheet cut-off', group: 'Payroll',
+    display: r => `${r.weekday} ${String(r.at_time ?? '').slice(0, 5)}`,
+    fields: [
+      { name: 'label', label: 'Name', type: 'text' },
+      { name: 'weekday', label: 'Day', type: 'select', options: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], help: 'The first one of these days after a pay fortnight ends' },
+      { name: 'at_time', label: 'Time (Brisbane)', type: 'time' },
+      { name: 'active', label: 'Active', type: 'bool', help: 'Only one cut-off is active. Turning this one on turns the others off.' },
+    ],
   },
   form_files: {
     name: 'form_files', label: 'Form photos', group: 'Driver work',
