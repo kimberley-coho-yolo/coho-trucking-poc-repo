@@ -15,9 +15,9 @@ jobs:
       - name: Check Azure token is set
         run: |
           if [ -z "$SWA_TOKEN" ]; then echo "AZURE_STATIC_WEB_APPS_API_TOKEN not set yet: skipping deploy."; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.SWA_TOKEN != ''
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: env.SWA_TOKEN != ''
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - name: Build

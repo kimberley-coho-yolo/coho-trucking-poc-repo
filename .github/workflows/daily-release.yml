@@ -23,7 +23,7 @@ jobs:
       - name: Check release token is set
         run: |
           if [ -z "$RELEASE_TOKEN" ]; then echo "RELEASE_TOKEN not set yet: skipping release."; fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         if: env.RELEASE_TOKEN != ''
         with:
           ref: main
