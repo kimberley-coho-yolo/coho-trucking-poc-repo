@@ -24,8 +24,10 @@ create table if not exists public.timesheet_cutoffs (
 create unique index if not exists timesheet_cutoffs_one_active on public.timesheet_cutoffs ((true)) where active;
 
 -- turning one on turns the others off, so the "one active" rule never gets in the way
+-- security definer, like the other triggers that call auth.uid() (for example docket_forms): signed-in users have no direct use of the auth schema.
+-- It only turns other cut-offs off as part of a write the row level security policy has already allowed (a refused write rolls this back too).
 create or replace function public.timesheet_cutoff_one_active() returns trigger
-language plpgsql set search_path = public as $$
+language plpgsql security definer set search_path = public as $$
 begin
   if new.active then
     update public.timesheet_cutoffs set active = false where active and id <> new.id;
